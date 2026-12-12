@@ -99,15 +99,15 @@ fun NeedsAccess(@StringRes text: Int, onOpen: () -> Unit) = Column(Modifier.fill
 private val Letters = mapOf('2' to "ABC", '3' to "DEF", '4' to "GHI", '5' to "JKL", '6' to "MNO", '7' to "PQRS", '8' to "TUV", '9' to "WXYZ", '0' to "+")
 
 @Composable
-fun Dialpad(modifier: Modifier = Modifier, onKey: (Char) -> Unit) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+fun Dialpad(modifier: Modifier = Modifier, international: Boolean = true, onKey: (Char) -> Unit) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
     listOf("123", "456", "789", "*0#").forEach { row ->
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { row.forEach { Key(it, onKey) } }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { row.forEach { Key(it, international, onKey) } }
     }
 }
 
 // Holding 0 types +, as on every phone.
 @Composable
-private fun RowScope.Key(key: Char, onKey: (Char) -> Unit) {
+private fun RowScope.Key(key: Char, international: Boolean, onKey: (Char) -> Unit) {
     val touch = LocalHapticFeedback.current
     val press = { pressed: Char ->
         touch.performHapticFeedback(HapticFeedbackType.KeyboardTap)
@@ -115,11 +115,11 @@ private fun RowScope.Key(key: Char, onKey: (Char) -> Unit) {
     }
     Column(
         Modifier.weight(1f).heightIn(min = 60.dp).clip(CircleShape).background(Nod.colors.surface)
-            .combinedClickable(role = Role.Button, onLongClick = if (key == '0') ({ press('+') }) else null) { press(key) },
+            .combinedClickable(role = Role.Button, onLongClick = if (key == '0' && international) ({ press('+') }) else null) { press(key) },
         Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {
         Text(key.toString(), style = Nod.type.title)
-        Letters[key]?.let { Text(it, Modifier.clearAndSetSemantics {}, Nod.colors.secondary, style = Nod.type.caption) }
+        if (key != '0' || international) Letters[key]?.let { Text(it, Modifier.clearAndSetSemantics {}, Nod.colors.secondary, style = Nod.type.caption) }
     }
 }

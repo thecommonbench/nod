@@ -32,6 +32,19 @@ class PeopleTest {
     }
 
     @Test
+    fun `the keypad keeps service codes and contacts with no number out of speed dial`() {
+        assertFalse(ravi.matchesKeys("*7284#"))
+        assertFalse(ravi.copy(numbers = emptyList()).matchesKeys("7284"))
+    }
+
+    @Test
+    fun `a call can be matched by its normalized number and returned as originally dialled`() {
+        val entry = call(1, "044 2345 6789", 25)
+        assertEquals("4423456789", entry.number)
+        assertEquals("044 2345 6789", entry.dialString)
+    }
+
+    @Test
     fun `callers are matched to contacts saved in any spelling`() {
         assertEquals(setOf("9840012345", "4423456789"), listOf(ravi).byNumber().keys)
     }

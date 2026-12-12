@@ -53,12 +53,12 @@ class CallNotices(private val app: App) {
     }
 
     private fun incoming(live: LiveCall) = notice(Ringing, live).setContentText(about(live))
-        .setStyle(NotificationCompat.CallStyle.forIncomingCall(person(live), hangUp(Ringing), open(CallActivity.Answer)))
+        .setStyle(NotificationCompat.CallStyle.forIncomingCall(person(live), hangUp(Ringing, live), open(CallActivity.Answer, live)))
         .setFullScreenIntent(open(), true).build()
 
     // Android allows the call style only with a full-screen intent. This channel isn't urgent enough to open it by itself.
     private fun ongoing(live: LiveCall) = notice(Ongoing, live).setContentText(words.getString(R.string.ongoing_call))
-        .setStyle(NotificationCompat.CallStyle.forOngoingCall(person(live), hangUp(Ongoing))).setFullScreenIntent(open(), false)
+        .setStyle(NotificationCompat.CallStyle.forOngoingCall(person(live), hangUp(Ongoing, live))).setFullScreenIntent(open(), false)
         .setWhen(live.details.connectTimeMillis).setShowWhen(live.details.connectTimeMillis > 0).setUsesChronometer(live.details.connectTimeMillis > 0).build()
 
     private fun notice(channel: String, live: LiveCall) = NotificationCompat.Builder(app, channel).setSmallIcon(R.drawable.ic_notice)
@@ -74,16 +74,20 @@ class CallNotices(private val app: App) {
         return listOfNotNull(words.getString(checked.verdict.look().name), muted, live.networkName).joinToString(" · ")
     }
 
-    private fun open(action: String? = null) =
-        PendingIntent.getActivity(app, 0, CallActivity.intent(app).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private fun open(action: String? = null, live: LiveCall? = null) = PendingIntent.getActivity(
+        app, 0, CallActivity.intent(app).setAction(action).setIdentifier(live?.id), PendingIntent.FLAG_IMMUTABLE,
+    )
 
-    private fun hangUp(which: String) = PendingIntent.getBroadcast(app, 0, Intent(app, HangUpReceiver::class.java).setAction(which), PendingIntent.FLAG_IMMUTABLE)
+    private fun hangUp(which: String, live: LiveCall) = PendingIntent.getBroadcast(
+        app, 0, Intent(app, HangUpReceiver::class.java).setAction(which).setIdentifier(live.id), PendingIntent.FLAG_IMMUTABLE,
+    )
 }
 
 class HangUpReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val line = context.app.line
-        (if (intent.action == Ringing) line.ringing else line.ongoing)?.hangUp()
+        val ringing = intent.action == Ringing
+        line.calls.find { it.id == intent.identifier && it.ringing == ringing && !it.over }?.hangUp()
     }
 }
 

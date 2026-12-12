@@ -34,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,11 +64,11 @@ import app.nod.ui.Nod
 import app.nod.ui.PillButton
 import app.nod.ui.Symbol
 import app.nod.ui.Tone
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
-fun CallScreen(app: App, onOver: () -> Unit) {
+fun CallScreen(app: App, dialpadRequest: Int, onOver: () -> Unit) {
     val now = app.line.main
     // The last call stays up for a moment, so the user sees that it ended and why.
     var shown by remember { mutableStateOf(now) }
@@ -80,7 +79,8 @@ fun CallScreen(app: App, onOver: () -> Unit) {
             onOver()
         }
     }
-    var keys by rememberSaveable { mutableStateOf(false) }
+    var keys by rememberSaveable(now?.id) { mutableStateOf(false) }
+    LaunchedEffect(dialpadRequest) { if (dialpadRequest > 0) keys = true }
     val live = shown
     Column(Modifier.fillMaxSize().background(Nod.colors.background).safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (live == null) return@Column
@@ -150,7 +150,7 @@ private fun status(live: LiveCall): String {
 
 @Composable
 private fun Answering(live: LiveCall) {
-    var replying by rememberSaveable { mutableStateOf(false) }
+    var replying by rememberSaveable(live.id) { mutableStateOf(false) }
     // A reply tells a scammer that the number is in use.
     val canReply = live.details.can(Call.Details.CAPABILITY_RESPOND_VIA_TEXT) && live.checked?.risky != true
     if (canReply) PillButton(stringResource(R.string.reply), { replying = true }, strong = false, icon = R.drawable.ic_chat_text)
@@ -158,7 +158,10 @@ private fun Answering(live: LiveCall) {
         BigButton(R.drawable.ic_phone_disconnect, stringResource(R.string.decline), Tone.Scam, live::hangUp)
         BigButton(R.drawable.ic_phone, stringResource(R.string.answer), Tone.Verified, live::answer)
     }
-    if (replying) Replies(onClose = { replying = false }) { live.call.reject(true, it) }
+    if (replying && canReply) Replies(onClose = { replying = false }) {
+        replying = false
+        live.call.reject(true, it)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -188,9 +191,8 @@ private fun PickSim(live: LiveCall) {
 @Composable
 private fun Talking(line: Line, live: LiveCall, other: LiveCall?, keys: Boolean, onKeys: (Boolean) -> Unit) {
     val context = LocalContext.current
-    var typed by rememberSaveable { mutableStateOf("") }
-    var routes by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var typed by rememberSaveable(live.id) { mutableStateOf("") }
+    var routes by remember(live.id) { mutableStateOf(false) }
     val waiting = live.waiting
     if (waiting != null) {
         PillButton(stringResource(R.string.send_digits, waiting), {
@@ -200,20 +202,28 @@ private fun Talking(line: Line, live: LiveCall, other: LiveCall?, keys: Boolean,
     }
     Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
         if (keys) {
-            Text(typed.takeLast(16), style = Nod.type.title)
-            Dialpad {
-                typed += it
-                scope.launch {
-                    live.call.playDtmfTone(it)
-                    delay(150)
-                    live.call.stopDtmfTone()
+            val tones = remember(live) { Channel<Char>(Channel.UNLIMITED) }
+            LaunchedEffect(tones) {
+                for (digit in tones) {
+                    live.call.playDtmfTone(digit)
+                    try {
+                        delay(150)
+                    } finally {
+                        live.call.stopDtmfTone()
+                    }
+                    delay(70)
                 }
+            }
+            Text(typed, style = Nod.type.title)
+            Dialpad(international = false) {
+                typed = (typed + it).takeLast(16)
+                tones.trySend(it)
             }
             PillButton(stringResource(R.string.hide_keypad), { onKeys(false) }, strong = false)
         } else {
             val held = live.state == Call.STATE_HOLDING
             Row(Modifier.fillMaxWidth()) {
-                val muted = line.audio?.isMuted == true
+                val muted = line.muted
                 Control(R.drawable.ic_microphone_slash, stringResource(R.string.mute), on = muted) { line.service?.setMuted(!muted) }
                 Control(R.drawable.ic_numpad, stringResource(R.string.keypad)) { onKeys(true) }
                 Sound(line) { routes = true }
@@ -234,35 +244,41 @@ private fun Talking(line: Line, live: LiveCall, other: LiveCall?, keys: Boolean,
     if (routes) Routes(line) { routes = false }
 }
 
-private val RouteNames = listOf(
+private val RouteNames = mapOf(
     CallAudioState.ROUTE_EARPIECE to R.string.sound_phone,
     CallAudioState.ROUTE_WIRED_HEADSET to R.string.sound_wired,
     CallAudioState.ROUTE_BLUETOOTH to R.string.sound_bluetooth,
     CallAudioState.ROUTE_SPEAKER to R.string.speaker,
 )
 
-// With only the phone itself to choose from, one tap switches the speaker. Bluetooth makes it a choice of three.
-@Suppress("DEPRECATION")
+// With only the phone itself to choose from, one tap switches the speaker.
 @Composable
 private fun RowScope.Sound(line: Line, onChoose: () -> Unit) {
-    val audio = line.audio
-    val route = audio?.route ?: CallAudioState.ROUTE_EARPIECE
-    val bluetooth = audio != null && audio.supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH != 0
+    val route = line.route?.type
+    val choose = line.routes.any { it.type == CallAudioState.ROUTE_BLUETOOTH || it.type == 0 }
+    val next = if (route == CallAudioState.ROUTE_SPEAKER) {
+        line.routes.find { it.type == CallAudioState.ROUTE_WIRED_HEADSET } ?: line.routes.find { it.type == CallAudioState.ROUTE_EARPIECE }
+    } else {
+        line.routes.find { it.type == CallAudioState.ROUTE_SPEAKER }
+    }
     val label = if (route == CallAudioState.ROUTE_BLUETOOTH) R.string.sound_bluetooth else R.string.speaker
-    Control(R.drawable.ic_speaker_high, stringResource(label), on = route == CallAudioState.ROUTE_SPEAKER || route == CallAudioState.ROUTE_BLUETOOTH) {
-        if (bluetooth) onChoose() else line.service?.setAudioRoute(if (route == CallAudioState.ROUTE_SPEAKER) CallAudioState.ROUTE_WIRED_OR_EARPIECE else CallAudioState.ROUTE_SPEAKER)
+    val active = route == CallAudioState.ROUTE_SPEAKER || route == CallAudioState.ROUTE_BLUETOOTH
+    Control(R.drawable.ic_speaker_high, stringResource(label), on = active, enabled = choose || next != null) {
+        if (choose) onChoose() else if (next != null) line.service?.routeTo(next)
     }
 }
 
-@Suppress("DEPRECATION")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Routes(line: Line, onClose: () -> Unit) = ModalBottomSheet(onClose, containerColor = Nod.colors.surface) {
-    val audio = line.audio ?: return@ModalBottomSheet
     Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
-        RouteNames.filter { (route) -> audio.supportedRouteMask and route != 0 }.forEach { (route, name) ->
-            Choice(stringResource(name), route == audio.route) {
-                line.service?.setAudioRoute(route)
+        line.routes.forEach { route ->
+            val label = when (route.type) {
+                CallAudioState.ROUTE_BLUETOOTH, 0 -> route.name?.toString()
+                else -> null
+            } ?: stringResource(RouteNames[route.type] ?: R.string.sound_phone)
+            Choice(label, route.id == line.route?.id) {
+                line.service?.routeTo(route)
                 onClose()
             }
         }

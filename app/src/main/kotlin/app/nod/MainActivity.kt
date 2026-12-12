@@ -114,7 +114,7 @@ private fun Pages(app: App, start: List<Page>, phone: Boolean, dialled: String?)
                 Page.Numbers -> NumbersScreen(app, go, back)
                 Page.Ask -> AskScreen(app.content, go, back)
                 is Page.Read -> GuideScreen(app.content.guide(page.guide), back)
-                is Page.Person -> PersonScreen(app, page.id, back)
+                is Page.Person -> if (phone) PersonScreen(app, page.id, back) else HomeScreen(app, go)
                 is Page.Caller -> CallerScreen(app, page.number, go, back)
             }
         }

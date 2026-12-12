@@ -3,7 +3,6 @@ package app.nod.phone
 import android.content.Context
 import android.os.Build
 import android.telecom.Call
-import android.telecom.CallAudioState
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
@@ -14,10 +13,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.nod.call.CallRecord
 import app.nod.call.normalize
+import java.util.UUID
 
 // One call in progress. Mirrors Android's own object in Compose state, so the screen follows it.
 @Suppress("DEPRECATION")
 class LiveCall(val call: Call) {
+    // A notification action can arrive after the next call starts.
+    val id: String = UUID.randomUUID().toString()
     var state by mutableIntStateOf(call.state)
     var details: Call.Details by mutableStateOf(call.details)
     var contact by mutableStateOf<Contact?>(null)
@@ -44,11 +46,14 @@ class Line {
     // People inside a conference are part of it, not calls of their own.
     val calls get() = all.filter { !it.inConference }
     val ringing get() = calls.find { it.ringing }
-    val ongoing get() = calls.find { !it.ringing && !it.over }
+    val ongoing get() = calls.filter { !it.ringing && !it.over }.let { live ->
+        live.firstOrNull { it.state != Call.STATE_HOLDING } ?: live.firstOrNull()
+    }
     // The call the buttons act on: one that rings, then the one being spoken on, then one on hold.
-    val main get() = ringing ?: calls.find { it.state != Call.STATE_HOLDING && !it.over } ?: calls.firstOrNull()
-    @Suppress("DEPRECATION")
-    var audio by mutableStateOf<CallAudioState?>(null)
+    val main get() = ringing ?: ongoing ?: calls.firstOrNull()
+    var routes by mutableStateOf(emptyList<CallRoute>())
+    var route by mutableStateOf<CallRoute?>(null)
+    var muted by mutableStateOf(false)
     var service: CallService? = null
     // While the call screen is open, it shows the label itself.
     var onScreen = false
@@ -57,6 +62,8 @@ class Line {
     fun remove(call: Call) = all.removeAll { it.call == call }
     fun clear() = all.clear()
 }
+
+data class CallRoute(val id: String, val type: Int, val name: CharSequence? = null)
 
 class Sim(val handle: PhoneAccountHandle, val name: String)
 

@@ -1,10 +1,15 @@
 package app.nod.phone
 
 import android.annotation.SuppressLint
+import android.os.Build
+import android.os.OutcomeReceiver
 import android.os.PowerManager
 import android.telecom.Call
 import android.telecom.CallAudioState
+import android.telecom.CallEndpoint
+import android.telecom.CallEndpointException
 import android.telecom.InCallService
+import androidx.annotation.RequiresApi
 import app.nod.app
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -16,6 +21,8 @@ class CallService : InCallService() {
     private val line by lazy { app.line }
     private val notices by lazy { CallNotices(app) }
     private val lookups = mutableMapOf<Call, Job>()
+    private val callbacks = mutableMapOf<Call, Call.Callback>()
+    private var endpoints = emptyList<CallEndpoint>()
     // Turns the screen off at the ear, so a cheek can't press buttons.
     private val near by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "nod:call") }
 
@@ -26,12 +33,15 @@ class CallService : InCallService() {
 
     override fun onCallAdded(call: Call) {
         val live = LiveCall(call)
+        val incoming = live.ringing
         line.add(live)
-        call.registerCallback(Follow(live))
+        val callback = Follow(live)
+        callbacks[call] = callback
+        call.registerCallback(callback)
         lookups[call] = app.scope.launch {
             live.contact = live.number?.let { withContext(Dispatchers.IO) { app.people.find(it) } }
             refresh()
-            if (!live.ringing) return@launch
+            if (!incoming) return@launch
             app.calls.checked(live.details.creationTimeMillis).collect {
                 val first = live.checked == null
                 live.checked = it
@@ -41,25 +51,79 @@ class CallService : InCallService() {
             }
         }
         // An incoming call opens the screen through its notice, which Android turns into a banner while the phone is in use.
-        if (!live.ringing) startActivity(CallActivity.intent(this))
+        if (!incoming) startActivity(CallActivity.intent(this))
         refresh()
     }
 
     override fun onCallRemoved(call: Call) {
         lookups.remove(call)?.cancel()
+        callbacks.remove(call)?.let(call::unregisterCallback)
         line.remove(call)
         refresh()
+    }
+
+    override fun onBringToForeground(showDialpad: Boolean) {
+        startActivity(CallActivity.intent(this).putExtra(CallActivity.ShowDialpad, showDialpad))
     }
 
     @Deprecated("The newer calls need Android 14")
     @Suppress("DEPRECATION")
     override fun onCallAudioStateChanged(state: CallAudioState) {
-        line.audio = state
+        if (Build.VERSION.SDK_INT >= 34) return
+        line.routes = listOf(CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_WIRED_HEADSET, CallAudioState.ROUTE_BLUETOOTH, CallAudioState.ROUTE_SPEAKER)
+            .filter { state.supportedRouteMask and it != 0 }.map { CallRoute(it.toString(), it) }
+        line.route = line.routes.firstOrNull { it.type == state.route }
+        line.muted = state.isMuted
         refresh()
+    }
+
+    @RequiresApi(34)
+    override fun onCallEndpointChanged(callEndpoint: CallEndpoint) {
+        line.route = callEndpoint.toRoute()
+        refresh()
+    }
+
+    @RequiresApi(34)
+    override fun onAvailableCallEndpointsChanged(availableEndpoints: List<CallEndpoint>) {
+        endpoints = availableEndpoints
+        line.routes = endpoints.map { it.toRoute() }
+    }
+
+    override fun onMuteStateChanged(isMuted: Boolean) {
+        line.muted = isMuted
+    }
+
+    @RequiresApi(34)
+    private fun CallEndpoint.toRoute(): CallRoute {
+        val type = when (endpointType) {
+            CallEndpoint.TYPE_EARPIECE -> CallAudioState.ROUTE_EARPIECE
+            CallEndpoint.TYPE_WIRED_HEADSET -> CallAudioState.ROUTE_WIRED_HEADSET
+            CallEndpoint.TYPE_BLUETOOTH -> CallAudioState.ROUTE_BLUETOOTH
+            CallEndpoint.TYPE_SPEAKER -> CallAudioState.ROUTE_SPEAKER
+            else -> 0
+        }
+        return CallRoute(identifier.toString(), type, endpointName)
+    }
+
+    @Suppress("DEPRECATION")
+    fun routeTo(route: CallRoute) {
+        if (Build.VERSION.SDK_INT < 34) {
+            setAudioRoute(route.type)
+        } else {
+            val endpoint = endpoints.firstOrNull { it.identifier.toString() == route.id } ?: return
+            requestCallEndpointChange(endpoint, mainExecutor, object : OutcomeReceiver<Void, CallEndpointException> {
+                override fun onResult(result: Void?) {}
+                override fun onError(error: CallEndpointException) {}
+            })
+        }
     }
 
     override fun onDestroy() {
         lookups.values.forEach { it.cancel() }
+        callbacks.forEach { (call, callback) -> call.unregisterCallback(callback) }
+        line.route = null
+        line.routes = emptyList()
+        line.muted = false
         line.clear()
         line.service = null
         refresh()
@@ -71,7 +135,7 @@ class CallService : InCallService() {
     @Suppress("DEPRECATION")
     private fun refresh() {
         notices.show(line)
-        val atEar = line.main?.let { !it.ringing && !it.over } == true && line.audio?.route == CallAudioState.ROUTE_EARPIECE
+        val atEar = line.ongoing != null && line.route?.type == CallAudioState.ROUTE_EARPIECE
         if (atEar && !near.isHeld) near.acquire()
         if (!atEar && near.isHeld) near.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }

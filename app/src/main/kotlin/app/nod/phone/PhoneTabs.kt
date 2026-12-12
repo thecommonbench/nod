@@ -41,7 +41,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.nod.App
 import app.nod.Page
 import app.nod.R
@@ -152,9 +152,12 @@ private fun Calls(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().
     val log by app.people.log.collectAsState()
     val contacts by app.people.contacts.collectAsState()
     val checked by app.calls.all().collectAsState(null)
-    // Seeing this list is what the "missed call" notice was for.
-    LaunchedEffect(log) { context.seenMissedCalls() }
     val calls = log ?: return@Column
+    // Seeing this list is what the "missed call" notice was for, so a list hidden behind another app doesn't count.
+    LifecycleResumeEffect(calls) {
+        context.seenMissedCalls()
+        onPauseOrDispose {}
+    }
     val people = remember(contacts) { contacts?.byNumber() } ?: return@Column
     val verdicts = remember(checked) { checked.orEmpty().reversed().associate { it.number to it.verdict } }
     val days = remember(calls) {
@@ -197,7 +200,7 @@ private fun LoggedRow(row: List<LoggedCall>, contact: Contact?, verdict: Verdict
         number != null -> Modifier.clickable(null, null, role = Role.Button) { go(Page.Caller(number)) }
         else -> Modifier
     }
-    PhoneRow(if (row.size > 1) "$title (${row.size})" else title, line, number?.let { { context.call(it) } }, open) {
+    PhoneRow(if (row.size > 1) "$title (${row.size})" else title, line, call.dialString?.let { { context.call(it) } }, open) {
         if (contact != null) Avatar(contact, 44.dp) else Symbol(look?.icon ?: call.kind.icon, look?.tone ?: Tone.Neutral, 44.dp)
     }
 }
@@ -254,7 +257,11 @@ private fun ContactRow(contact: Contact, go: (Page) -> Unit) {
     val context = LocalContext.current
     val open = { go(Page.Person(contact.id)) }
     val line = if (contact.numbers.size == 1) displayNumber(normalize(contact.numbers[0])) else stringResource(R.string.numbers_saved, contact.numbers.size)
-    val call = if (contact.numbers.size == 1) ({ context.call(contact.numbers[0]) }) else open
+    val call = when (contact.numbers.size) {
+        0 -> null
+        1 -> ({ context.call(contact.numbers[0]) })
+        else -> open
+    }
     PhoneRow(contact.name, AnnotatedString(line), call, Modifier.clickable(null, null, role = Role.Button, onClick = open)) { Avatar(contact, 44.dp) }
 }
 

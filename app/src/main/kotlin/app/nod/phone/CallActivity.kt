@@ -6,19 +6,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import app.nod.app
 import app.nod.localized
 import app.nod.ui.NodTheme
 
 // The call itself. It also shows above the lock screen.
 class CallActivity : ComponentActivity() {
+    private var dialpadRequest by mutableIntStateOf(0)
+
     override fun attachBaseContext(base: Context) = super.attachBaseContext(base.app.localized(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) act(intent)
-        setContent { NodTheme(app.prefs.theme) { CallScreen(app, onOver = ::finishAndRemoveTask) } }
+        setContent { NodTheme(app.prefs.theme) { CallScreen(app, dialpadRequest, onOver = ::finishAndRemoveTask) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -39,11 +44,13 @@ class CallActivity : ComponentActivity() {
     }
 
     private fun act(intent: Intent) {
-        if (intent.action == Answer) app.line.ringing?.answer()
+        if (intent.action == Answer) app.line.calls.find { it.id == intent.identifier && it.ringing }?.answer()
+        if (intent.getBooleanExtra(ShowDialpad, false)) dialpadRequest++
     }
 
     companion object {
         const val Answer = "answer"
+        const val ShowDialpad = "showDialpad"
         fun intent(context: Context) = Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
