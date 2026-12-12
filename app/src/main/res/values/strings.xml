@@ -173,6 +173,7 @@
     <string name="you_tagged">You tagged it: %1$s</string>
     <string name="no_matches" tools:ignore="PluralsCandidate">No calls like this in the last %1$d days.</string>
     <string name="see_sample">See a sample call</string>
+    <string name="ask">Ask</string>
     <string name="ask_nod">Ask Nod</string>
     <string name="no_calls_title">No calls to show yet</string>
     <string name="no_calls_text">Calls from numbers you haven\'t saved will appear here, each with a label.</string>

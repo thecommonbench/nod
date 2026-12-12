@@ -50,9 +50,6 @@ private val HappyEye = path("M7.6 17.4c.9-5.4 6-5.4 6.9 0")
 // The logo has its own grid: n, a dot for the o, and d. The letters leave the middle so they can slide apart.
 private val LogoGrid = Size(36f, 24f)
 
-// Where the letters stand, for lining the logo up with text beside it.
-const val LogoBaseline = 21.2f / 24
-
 private val N = path("M6.4 20V12.4M6.4 15.2C6.4 13.2 7.6 12.3 9.1 12.3S11.8 13.2 11.8 15.2V20")
 private val D = path("M30.8 7.2V20M30.8 16.4A3.5 3.5 0 1 1 23.8 16.4A3.5 3.5 0 1 1 30.8 16.4Z")
 

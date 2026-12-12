@@ -1,7 +1,6 @@
 package app.nod.home
 
 import android.text.format.DateUtils
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -12,13 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -40,7 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,7 +44,6 @@ import app.nod.Prefs
 import app.nod.R
 import app.nod.call.CallRecord
 import app.nod.call.Verdict
-import app.nod.ui.LogoBaseline
 import app.nod.ui.Nod
 import app.nod.ui.NodLogo
 import app.nod.ui.PillButton
@@ -61,7 +56,6 @@ import app.nod.ui.pop
 import app.nod.ui.rise
 import app.nod.ui.shrinkOnPress
 import app.nod.ui.softShadow
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 private const val WaitMillis = 2 * DateUtils.HOUR_IN_MILLIS
@@ -196,33 +190,23 @@ fun NoCalls(onSample: () -> Unit) = Column(
     }
 }
 
-// Slides up when Home opens, and shrinks to the logo while the list scrolls down so it covers less.
+// Slides up when Home opens. The logo stands in for the name.
 @Composable
-fun AskNod(list: LazyListState, onClick: () -> Unit, modifier: Modifier) {
+fun AskNod(onClick: () -> Unit, modifier: Modifier) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(shown) { shown.animateTo(1f, tween(500, 350, Settle)) }
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(18.dp)
     val label = stringResource(R.string.ask_nod)
-    Row(
+    Column(
         modifier.graphicsLayer {
             alpha = shown.value
             translationY = (1 - shown.value) * 28.dp.toPx()
         }.padding(end = 16.dp, bottom = 24.dp).shrinkOnPress(source).softShadow(shape, 8.dp).background(Nod.colors.raised, shape)
-            .clickable(source, null, role = Role.Button, onClick = onClick).semantics { contentDescription = label }.padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .clickable(source, null, role = Role.Button, onClick = onClick).clearAndSetSemantics { contentDescription = label }.padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The logo stands in for the name, which Tamil puts first and English last.
-        val (before, after) = label.split(stringResource(R.string.app_name))
-        val open = !(list.lastScrolledForward && list.canScrollBackward)
-        AskText(before, open, Modifier.alignByBaseline().padding(start = 8.dp, end = 4.dp))
-        NodLogo(28.dp, Modifier.alignBy { (it.measuredHeight * LogoBaseline).roundToInt() }.clearAndSetSemantics {}, Nod.colors.onRaised, rare = true)
-        AskText(after, open, Modifier.alignByBaseline().padding(start = 2.dp, end = 8.dp))
+        Text(stringResource(R.string.ask), color = Nod.colors.onRaised, style = Nod.type.caption, fontWeight = FontWeight.SemiBold)
+        NodLogo(28.dp, letters = Nod.colors.onRaised, rare = true)
     }
-}
-
-
-@Composable
-private fun RowScope.AskText(text: String, open: Boolean, modifier: Modifier) {
-    if (text.isNotEmpty()) AnimatedVisibility(open, modifier) { Text(text.trim(), color = Nod.colors.onRaised, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }

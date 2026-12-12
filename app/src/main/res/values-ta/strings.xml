@@ -168,6 +168,7 @@
     <string name="you_tagged">உங்கள் குறிப்பு: %1$s</string>
     <string name="no_matches">கடந்த %1$d நாளில் இதுபோன்ற அழைப்புகள் இல்லை.</string>
     <string name="see_sample">மாதிரி அழைப்பைப் பாருங்கள்</string>
+    <string name="ask">கேள்</string>
     <string name="ask_nod">Nod-ஐக் கேள்</string>
     <string name="no_calls_title">இன்னும் அழைப்புகள் இல்லை</string>
     <string name="no_calls_text">நீங்கள் சேமிக்காத எண்களிலிருந்து வரும் அழைப்புகள் விவரத்துடன் இங்கே தோன்றும்.</string>

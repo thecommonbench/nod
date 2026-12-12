@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -104,14 +103,13 @@ fun HomeScreen(app: App, go: (Page) -> Unit) {
     val history = all ?: return
     val recent = history.inLast(days, now)
     val tagOf = tags.associate { it.number to it.tag }
-    val list = rememberLazyListState()
     val byDays = { calls: List<CallRecord>, scope: LazyListScope -> calls.byDay(ZoneId.systemDefault()).forEach { (_, group) -> scope.day(context, group, tagOf, go) } }
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column {
             if (searching) SearchBar(query, closeSearch) else Header(prefs, onSearch = { searching = true }, onSettings = { go(Page.Settings) })
             val typed = query.text.toString()
             // The bottom space lets the last call scroll clear of Ask Nod.
-            LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 96.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                 if (searching) {
                     // Search covers the whole history, not just the chosen period.
                     val found = if (typed.isEmpty()) history else history.filter { it.hasNumber(typed) }
@@ -131,7 +129,7 @@ fun HomeScreen(app: App, go: (Page) -> Unit) {
                 }
             }
         }
-        if (!searching) AskNod(list, { go(Page.Ask) }, Modifier.align(Alignment.BottomEnd))
+        if (!searching) AskNod({ go(Page.Ask) }, Modifier.align(Alignment.BottomEnd))
     }
 }
 
