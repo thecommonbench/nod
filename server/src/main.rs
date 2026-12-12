@@ -10,12 +10,13 @@ use std::env;
 use std::error::Error;
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex, mpsc};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use store::Store;
 
 const USAGE: &str = "nod-server serve | keygen | list <number> | unlist <number> | undecide <number>";
 const REBUILD_EVERY: Duration = Duration::from_secs(3600);
+const PUBLISH_EVERY: Duration = Duration::from_secs(300);
 
 pub fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).expect("the clock is set").as_secs() as i64
@@ -59,40 +60,65 @@ async fn serve(database: PathBuf) -> Result<(), Box<dyn Error>> {
     let content_file = PathBuf::from(setting("NOD_CONTENT", "../content/content.json"));
     let mut content = std::fs::read_to_string(&content_file)?;
     // A second connection, so rebuilding the list never holds up incoming reports.
-    let scorer = Store::open(&database)?;
+    let mut scorer = Store::open(&database)?;
+    scorer.drop_old(now())?;
     let mut listed = scorer.scammers(now())?;
+    let (publish, pending) = mpsc::sync_channel(1);
     let server = Arc::new(Server {
         store: Mutex::new(Store::open(&database)?),
-        numbers: Published::new(signer.numbers(&listed, now() as u64)),
+        numbers: Published::new(signer.numbers(&listed, scorer.next_version(now())?)),
         content: Published::new(signer.content(&content)?),
+        publish,
         visits: Mutex::default(),
         behind_proxy: env::var_os("NOD_BEHIND_PROXY").is_some(),
     });
 
     let shared = server.clone();
     std::thread::spawn(move || {
+        let mut rebuilt = Instant::now();
+        let mut published = listed.clone();
         loop {
-            std::thread::sleep(REBUILD_EVERY);
-            shared.visits.lock().unwrap().clear();
-            match scorer.drop_old(now()).and_then(|()| scorer.scammers(now())) {
-                // An unchanged list keeps its version, so phones don't download it again.
-                Ok(fresh) if fresh != listed => {
-                    shared.numbers.replace(signer.numbers(&fresh, now() as u64));
-                    listed = fresh;
-                }
-                Ok(_) => {}
-                Err(error) => eprintln!("kept the old list: {error}"),
-            }
-            match std::fs::read_to_string(&content_file) {
-                Ok(fresh) if fresh != content => match signer.content(&fresh) {
-                    Ok(pack) => {
-                        shared.content.replace(pack);
-                        content = fresh;
+            let _ = pending.recv_timeout(PUBLISH_EVERY);
+            match scorer.take_changes(now()) {
+                Ok(changes) => {
+                    for (number, include) in changes {
+                        if include {
+                            listed.insert(number);
+                        } else {
+                            listed.remove(&number);
+                        }
                     }
+                }
+                Err(error) => eprintln!("could not check new reports: {error}"),
+            }
+            if rebuilt.elapsed() >= REBUILD_EVERY {
+                rebuilt = Instant::now();
+                shared.visits.lock().unwrap().clear();
+                match scorer.drop_old(now()).and_then(|()| scorer.scammers(now())) {
+                    Ok(fresh) => listed = fresh,
+                    Err(error) => eprintln!("kept the old list: {error}"),
+                }
+                match std::fs::read_to_string(&content_file) {
+                    Ok(fresh) if fresh != content => match signer.content(&fresh) {
+                        Ok(pack) => {
+                            shared.content.replace(pack);
+                            content = fresh;
+                        }
+                        Err(error) => eprintln!("kept the old content: {error}"),
+                    },
+                    Ok(_) => {}
                     Err(error) => eprintln!("kept the old content: {error}"),
-                },
-                Ok(_) => {}
-                Err(error) => eprintln!("kept the old content: {error}"),
+                }
+            }
+            // An unchanged list keeps its version, so phones don't download it again.
+            if listed != published {
+                match scorer.next_version(now()) {
+                    Ok(version) => {
+                        shared.numbers.replace(signer.numbers(&listed, version));
+                        published.clone_from(&listed);
+                    }
+                    Err(error) => eprintln!("kept the old version: {error}"),
+                }
             }
         }
     });

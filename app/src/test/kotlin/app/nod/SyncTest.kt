@@ -2,10 +2,13 @@ package app.nod
 
 import app.nod.sync.NumberList
 import app.nod.sync.Pack
+import app.nod.sync.acknowledged
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.KeyPairGenerator
 import java.security.Signature
@@ -48,5 +51,11 @@ class SyncTest {
         list.replace(ByteBuffer.allocate(numbers.size * 8).apply { numbers.forEach(::putLong) }.array())
         listOf("+12025550123", "+447700900123", "7012388812", "8765432109", "9820145210").forEach { assertEquals(it, true, it in list) }
         listOf("8765432100", "+918", "+1", "9999999999", "+12025550124").forEach { assertEquals(it, false, it in list) }
+    }
+
+    @Test fun `a partial upload keeps the reports the server deferred`() {
+        assertEquals(listOf(0, 2), acknowledged("""["accepted","deferred","invalid"]""", 3))
+        assertThrows(IOException::class.java) { acknowledged("""["accepted"]""", 2) }
+        assertThrows(IOException::class.java) { acknowledged("""["unknown"]""", 1) }
     }
 }

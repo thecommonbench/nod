@@ -3,9 +3,10 @@
     <uses-feature android:name="android.hardware.telephony" tools:ignore="UnnecessaryRequiredFeature" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Only for the daily background sync: see Sync.kt. -->
+    <!-- Only for background sync: see Sync.kt. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Only for people who make Nod their phone app, which is when Android grants these. Nothing read with them is stored or sent. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />

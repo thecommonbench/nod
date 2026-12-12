@@ -33,7 +33,7 @@ import app.nod.ui.NodLogo
 import app.nod.ui.NodTheme
 import app.nod.ui.Tone
 
-// Debug builds only: shows the design system on one page to compare with design/. Its text is never shipped or translated.
+// Debug builds only: shows the design system on one page. Its text is never shipped or translated.
 class GalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

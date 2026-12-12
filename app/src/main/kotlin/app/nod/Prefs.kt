@@ -37,7 +37,9 @@ class Prefs(context: Context) {
     var sharing by saved(file.getBoolean("sharing", false)) { putBoolean("sharing", it) }
     // A random name for this phone's reports, made when the first one is sent and dropped when sharing stops.
     var device by saved(file.getString("device", null).orEmpty()) { putString("device", it) }
+    var pendingForget by saved(file.getStringSet("pendingForget", null).orEmpty().toSet()) { putStringSet("pendingForget", it) }
     var numbersVersion by saved(file.getLong("numbersVersion", 0)) { putLong("numbersVersion", it) }
+    var lastNumbersCheck by saved(file.getLong("lastNumbersCheck", 0)) { putLong("lastNumbersCheck", it) }
     var theme by saved(enum(file.getString("theme", null)) ?: ThemeMode.Auto) { putString("theme", it.name) }
     var level by saved(enum(file.getString("level", null)) ?: Level.MuteScams) { putString("level", it.name) }
     var extras by saved(file.getStringSet("extras", null)?.mapNotNull { enum<Extra>(it) }?.toSet() ?: level.extras) { on ->
@@ -46,6 +48,12 @@ class Prefs(context: Context) {
 
     fun set(extra: Extra, on: Boolean) {
         extras = if (on) extras + extra else extras - extra
+    }
+
+    internal fun retireDevice() {
+        if (device.isEmpty()) return
+        pendingForget += device
+        device = ""
     }
 
     private inline fun <reified T : Enum<T>> enum(name: String?) = enumValues<T>().find { it.name == name }

@@ -20,8 +20,11 @@ import app.nod.sync.NumberList
 import app.nod.sync.Sync
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 // The screens and the call screener share one copy of everything, so a changed setting applies to the next call.
 open class App : Application() {
@@ -34,6 +37,9 @@ open class App : Application() {
     val people by lazy { People(this) }
     val line by lazy { Line() }
     val reported by lazy { NumberList(File(filesDir, "numbers")) }
+    internal val outbox = Mutex()
+    internal var consent = 0
+    internal var outboxConsent = 0
     private val download by lazy { File(filesDir, "content.json") }
     // An app update can carry newer content than the last download, so the higher version wins.
     private val latest by lazy {
@@ -57,16 +63,33 @@ open class App : Application() {
 }
 
 // No tag means the number is neither blocked nor trusted any more.
-fun App.tag(number: String, tag: Tag?) = scope.launch {
-    if (tag == null) calls.untag(number) else calls.tag(TaggedNumber(number, tag, System.currentTimeMillis()))
-    notices.clear(number)
-    if (prefs.sharing) calls.share(SharedTag(number, tag, System.currentTimeMillis()))
+fun App.tag(number: String, tag: Tag?): Job {
+    val session = consent.takeIf { prefs.sharing }
+    return scope.launch {
+        if (tag == null) calls.untag(number) else calls.tag(TaggedNumber(number, tag, System.currentTimeMillis()))
+        notices.clear(number)
+        outbox.withLock {
+            if (prefs.sharing && session == consent) {
+                calls.share(SharedTag(number, tag, System.currentTimeMillis()))
+                Sync.sendSoon(this@tag)
+            }
+        }
+    }
 }
 
-// Tags still waiting are dropped when sharing stops; the next sync asks the server to forget the rest.
+// Retire the old ID even if sharing is turned back on before the deletion reaches the server.
 fun App.share(on: Boolean) {
+    if (prefs.sharing == on) return
+    val session = ++consent
     prefs.sharing = on
-    if (!on) scope.launch { calls.shareNothing() }
+    if (!on) prefs.retireDevice()
+    scope.launch {
+        outbox.withLock {
+            calls.shareNothing()
+            outboxConsent = session
+        }
+        if (prefs.pendingForget.isNotEmpty()) Sync.sendSoon(this@share, forget = true)
+    }
 }
 
 val Context.app get() = applicationContext as App

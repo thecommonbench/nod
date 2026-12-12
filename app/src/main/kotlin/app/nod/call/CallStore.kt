@@ -67,7 +67,7 @@ interface CallStore {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun share(tag: SharedTag)
 
-    @Query("SELECT * FROM outbox LIMIT :count")
+    @Query("SELECT * FROM outbox ORDER BY tag IS NOT NULL, at, number LIMIT :count")
     suspend fun toShare(count: Int): List<SharedTag>
 
     // Removes only what was sent: a tag changed during the upload has another time and stays.

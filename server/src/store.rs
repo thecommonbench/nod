@@ -1,6 +1,6 @@
 use crate::number::Number;
 use crate::score::{Report, Tag, is_scam};
-use rusqlite::{Connection, Result, params};
+use rusqlite::{Connection, OptionalExtension, Result, TransactionBehavior, params};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -21,57 +21,133 @@ impl Store {
             "CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, since INTEGER NOT NULL) WITHOUT ROWID;
              CREATE TABLE IF NOT EXISTS reports (number INTEGER, device TEXT, tag TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (number, device)) WITHOUT ROWID;
              CREATE INDEX IF NOT EXISTS reports_by_device ON reports (device, at);
-             CREATE TABLE IF NOT EXISTS decisions (number INTEGER PRIMARY KEY, listed INTEGER NOT NULL);",
+             CREATE TABLE IF NOT EXISTS decisions (number INTEGER PRIMARY KEY, listed INTEGER NOT NULL);
+             CREATE TABLE IF NOT EXISTS dirty (number INTEGER PRIMARY KEY);
+             CREATE TABLE IF NOT EXISTS report_budget (device TEXT PRIMARY KEY, day INTEGER NOT NULL, used INTEGER NOT NULL) WITHOUT ROWID;
+             CREATE TABLE IF NOT EXISTS versions (kind TEXT PRIMARY KEY, version INTEGER NOT NULL) WITHOUT ROWID;",
         )?;
         Ok(Store(db))
     }
 
     // A phone has one vote per number: a new tag replaces the old one, and no tag takes it back.
-    pub fn report(&mut self, device: &str, votes: &[(Number, Option<Tag>)], now: i64) -> Result<()> {
-        let tx = self.0.transaction()?;
+    pub fn report(&mut self, device: &str, votes: &[(Number, Option<Tag>)], now: i64) -> Result<Vec<bool>> {
+        let tx = self.0.transaction_with_behavior(TransactionBehavior::Immediate)?;
         tx.execute("INSERT OR IGNORE INTO devices VALUES (?1, ?2)", params![device, now])?;
-        let mut today: i64 = tx.query_row(
-            "SELECT COUNT(*) FROM reports WHERE device = ?1 AND at > ?2",
-            params![device, now - DAY],
-            |row| row.get(0),
-        )?;
+        let day = now / DAY;
+        let used: i64 = tx
+            .query_row("SELECT used FROM report_budget WHERE device = ?1 AND day = ?2", params![device, day], |row| {
+                row.get(0)
+            })
+            .optional()?
+            .unwrap_or(0);
+        let mut spent = used;
+        let mut accepted = Vec::with_capacity(votes.len());
         for (number, tag) in votes {
-            match tag {
-                None => drop(tx.execute("DELETE FROM reports WHERE number = ?1 AND device = ?2", params![number, device])?),
-                Some(tag) if today < DAILY_LIMIT => {
-                    today += 1;
+            let changed = match tag {
+                None => tx.execute("DELETE FROM reports WHERE number = ?1 AND device = ?2", params![number, device])? > 0,
+                Some(tag) => {
                     let tag = serde_json::to_string(tag).expect("tags are plain words");
+                    let old: Option<String> = tx
+                        .query_row("SELECT tag FROM reports WHERE number = ?1 AND device = ?2", params![number, device], |row| {
+                            row.get(0)
+                        })
+                        .optional()?;
+                    // A retry after a lost response must neither spend quota nor make the report newer.
+                    if old.as_deref() == Some(&tag) {
+                        accepted.push(true);
+                        continue;
+                    }
+                    if spent >= DAILY_LIMIT {
+                        accepted.push(false);
+                        continue;
+                    }
+                    spent += 1;
                     tx.execute("INSERT OR REPLACE INTO reports VALUES (?1, ?2, ?3, ?4)", params![number, device, tag, now])?;
+                    true
                 }
-                Some(_) => {}
+            };
+            if changed {
+                tx.execute("INSERT OR IGNORE INTO dirty VALUES (?1)", [number])?;
             }
+            accepted.push(true);
         }
-        tx.commit()
+        if spent != used {
+            tx.execute("INSERT OR REPLACE INTO report_budget VALUES (?1, ?2, ?3)", params![device, day, spent])?;
+        }
+        tx.commit()?;
+        Ok(accepted)
     }
 
     pub fn forget(&mut self, device: &str) -> Result<()> {
-        let tx = self.0.transaction()?;
+        let tx = self.0.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute("INSERT OR IGNORE INTO dirty SELECT number FROM reports WHERE device = ?1", [device])?;
         tx.execute("DELETE FROM reports WHERE device = ?1", [device])?;
+        tx.execute("DELETE FROM report_budget WHERE device = ?1", [device])?;
         tx.execute("DELETE FROM devices WHERE id = ?1", [device])?;
         tx.commit()
     }
 
     // Your own decision on a number beats the score, e.g. when someone proves their number was listed by mistake.
-    pub fn decide(&self, number: Number, listed: Option<bool>) -> Result<()> {
+    pub fn decide(&mut self, number: Number, listed: Option<bool>) -> Result<()> {
+        let tx = self.0.transaction_with_behavior(TransactionBehavior::Immediate)?;
         match listed {
-            Some(listed) => self.0.execute("INSERT OR REPLACE INTO decisions VALUES (?1, ?2)", params![number, listed])?,
-            None => self.0.execute("DELETE FROM decisions WHERE number = ?1", [number])?,
+            Some(listed) => tx.execute("INSERT OR REPLACE INTO decisions VALUES (?1, ?2)", params![number, listed])?,
+            None => tx.execute("DELETE FROM decisions WHERE number = ?1", [number])?,
         };
-        Ok(())
+        tx.execute("INSERT OR IGNORE INTO dirty VALUES (?1)", [number])?;
+        tx.commit()
     }
 
     pub fn drop_old(&self, now: i64) -> Result<()> {
+        self.0.execute("DELETE FROM report_budget WHERE day < ?1", [now / DAY - 1])?;
         self.0.execute("DELETE FROM reports WHERE at < ?1", [now - KEEP_DAYS * DAY])?;
         self.0.execute(
             "DELETE FROM devices WHERE since < ?1 AND id NOT IN (SELECT device FROM reports)",
             [now - KEEP_DAYS * DAY],
         )?;
         Ok(())
+    }
+
+    pub fn batch_ready(&self, size: i64) -> Result<bool> {
+        self.0
+            .query_row("SELECT EXISTS(SELECT 1 FROM dirty LIMIT 1 OFFSET ?1)", [size - 1], |row| row.get(0))
+    }
+
+    // The reports read here and the dirty marks consumed here must belong to the same snapshot.
+    pub fn take_changes(&mut self, now: i64) -> Result<Vec<(Number, bool)>> {
+        let tx = self.0.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let changes = {
+            let mut dirty = tx.prepare("SELECT number FROM dirty")?;
+            let mut decide = tx.prepare("SELECT listed FROM decisions WHERE number = ?1")?;
+            let mut reports = tx.prepare("SELECT tag, at, since FROM reports JOIN devices ON id = device WHERE number = ?1")?;
+            let mut changes = Vec::new();
+            for number in dirty.query_map([], |row| row.get::<_, Number>(0))? {
+                let number = number?;
+                let listed = match decide.query_row([number], |row| row.get(0)).optional()? {
+                    Some(listed) => listed,
+                    None => {
+                        let reports = reports.query_map([number], |row| read_report(0, row))?.collect::<Result<Vec<_>>>()?;
+                        is_scam(&reports.into_iter().flatten().collect::<Vec<_>>(), now / DAY)
+                    }
+                };
+                changes.push((number, listed));
+            }
+            changes
+        };
+        tx.execute("DELETE FROM dirty", [])?;
+        tx.commit()?;
+        Ok(changes)
+    }
+
+    // A clock adjustment or restart must never give a new snapshot an old version.
+    pub fn next_version(&self, now: i64) -> Result<u64> {
+        self.0.query_row(
+            "INSERT INTO versions VALUES ('numbers', ?1)
+             ON CONFLICT(kind) DO UPDATE SET version = max(version + 1, excluded.version)
+             RETURNING version",
+            [now],
+            |row| row.get::<_, i64>(0).map(|version| version as u64),
+        )
     }
 
     // Reads one number's reports at a time, so memory stays flat however many there are.
@@ -91,12 +167,7 @@ impl Store {
                 }
                 (current, reports) = (number, Vec::new());
             }
-            let Ok(tag) = serde_json::from_str(&row.get::<_, String>(1)?) else { continue };
-            reports.push(Report {
-                tag,
-                day: row.get::<_, i64>(2)? / DAY,
-                device_since: row.get::<_, i64>(3)? / DAY,
-            });
+            reports.extend(read_report(1, row)?);
         }
         if is_scam(&reports, today) {
             listed.insert(current);
@@ -110,6 +181,17 @@ impl Store {
         }
         Ok(listed)
     }
+}
+
+fn read_report(column: usize, row: &rusqlite::Row<'_>) -> Result<Option<Report>> {
+    let Ok(tag) = serde_json::from_str(&row.get::<_, String>(column)?) else {
+        return Ok(None);
+    };
+    Ok(Some(Report {
+        tag,
+        day: row.get::<_, i64>(column + 1)? / DAY,
+        device_since: row.get::<_, i64>(column + 2)? / DAY,
+    }))
 }
 
 #[cfg(test)]
@@ -144,15 +226,22 @@ mod tests {
     #[test]
     fn repeating_a_vote_changes_nothing() {
         let mut store = reported_by(1);
+        store.take_changes(NOW).unwrap();
         for day in 0..10 {
-            store.report(&format!("{:032}", 0), &[(CALLER, Some(Tag::Scam))], NOW - day * DAY).unwrap();
+            assert_eq!(
+                store.report(&format!("{:032}", 0), &[(CALLER, Some(Tag::Scam))], NOW + day * DAY).unwrap(),
+                [true]
+            );
         }
+        assert!(store.take_changes(NOW).unwrap().is_empty());
+        let at: i64 = store.0.query_row("SELECT at FROM reports WHERE number = ?1", [CALLER], |r| r.get(0)).unwrap();
+        assert_eq!(at, NOW);
         assert!(store.scammers(NOW).unwrap().is_empty());
     }
 
     #[test]
     fn decisions_beat_the_score() {
-        let store = reported_by(5);
+        let mut store = reported_by(5);
         store.decide(CALLER, Some(false)).unwrap();
         store.decide(447700900123, Some(true)).unwrap();
         assert_eq!(store.scammers(NOW).unwrap(), BTreeSet::from([447700900123]));
@@ -171,8 +260,31 @@ mod tests {
     fn a_phone_cannot_flood_the_list() {
         let mut store = reported_by(0);
         let votes: Vec<_> = (0..200).map(|i| (918000000000 + i, Some(Tag::Scam))).collect();
-        store.report(&"a".repeat(32), &votes, NOW).unwrap();
+        let accepted = store.report(&"a".repeat(32), &votes, NOW).unwrap();
+        assert_eq!(accepted.iter().filter(|&&done| done).count() as i64, DAILY_LIMIT);
         assert_eq!(count(&store), DAILY_LIMIT);
+        assert_eq!(
+            store.report(&"a".repeat(32), &[votes[0], (votes[1].0, None), votes[51]], NOW).unwrap(),
+            [true, true, false]
+        );
+        assert_eq!(store.report(&"a".repeat(32), &[votes[51]], NOW + DAY).unwrap(), [true]);
+    }
+
+    #[test]
+    fn incremental_updates_publish_both_additions_and_withdrawals() {
+        let mut store = reported_by(5);
+        assert!(store.batch_ready(2).unwrap());
+        assert!(store.take_changes(NOW).unwrap().contains(&(CALLER, true)));
+        assert!(store.take_changes(NOW).unwrap().is_empty());
+        store.forget(&format!("{:032}", 0)).unwrap();
+        assert!(store.take_changes(NOW).unwrap().contains(&(CALLER, false)));
+    }
+
+    #[test]
+    fn a_lower_clock_cannot_reuse_a_version() {
+        let store = reported_by(0);
+        assert_eq!(store.next_version(NOW).unwrap(), NOW as u64);
+        assert_eq!(store.next_version(NOW - DAY).unwrap(), NOW as u64 + 1);
     }
 
     #[test]

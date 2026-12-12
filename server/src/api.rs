@@ -4,7 +4,7 @@ use crate::score::Tag;
 use crate::store::Store;
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Request, State};
-use axum::http::{HeaderMap, StatusCode, header};
+use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
@@ -12,11 +12,14 @@ use axum::{Json, Router};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex, RwLock};
 use tower_http::compression::CompressionLayer;
 
-// Many phones in India share one address, so this only stops floods.
-const REQUESTS_PER_HOUR: u32 = 600;
+// Many phones in India share one address, so these only stop floods. Every phone checks for updates each hour, but few send reports.
+const DOWNLOADS_PER_HOUR: u32 = 20_000;
+const WRITES_PER_HOUR: u32 = 600;
+const PUBLISH_BATCH: i64 = 100;
 
 pub struct Published(RwLock<(u64, Bytes)>);
 
@@ -39,7 +42,7 @@ impl Published {
             .and_then(|v| v.to_str().ok())
             .is_some_and(|v| v.trim_start_matches("W/") == etag)
         {
-            return StatusCode::NOT_MODIFIED.into_response();
+            return (StatusCode::NOT_MODIFIED, [(header::ETAG, etag)]).into_response();
         }
         ([(header::ETAG, etag), (header::CONTENT_TYPE, "application/octet-stream".into())], bytes).into_response()
     }
@@ -49,8 +52,9 @@ pub struct Server {
     pub store: Mutex<Store>,
     pub numbers: Published,
     pub content: Published,
+    pub publish: SyncSender<()>,
     // Addresses stay in memory, are never written down, and are cleared every hour.
-    pub visits: Mutex<HashMap<IpAddr, u32>>,
+    pub visits: Mutex<HashMap<(IpAddr, bool), u32>>,
     pub behind_proxy: bool,
 }
 
@@ -80,13 +84,14 @@ async fn limit(State(server): State<Arc<Server>>, ConnectInfo(peer): ConnectInfo
         .get("x-forwarded-for")
         .and_then(|v| v.to_str().ok()?.rsplit(',').next()?.trim().parse().ok());
     let address = household(forwarded.filter(|_| server.behind_proxy).unwrap_or(peer.ip()));
+    let write = request.method() != Method::GET;
     let visits = {
         let mut visits = server.visits.lock().unwrap();
-        let count = visits.entry(address).or_default();
+        let count = visits.entry((address, write)).or_default();
         *count += 1;
         *count
     };
-    if visits > REQUESTS_PER_HOUR {
+    if visits > if write { WRITES_PER_HOUR } else { DOWNLOADS_PER_HOUR } {
         StatusCode::TOO_MANY_REQUESTS.into_response()
     } else {
         next.run(request).await
@@ -117,29 +122,64 @@ fn is_device(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-async fn report(State(server): State<Arc<Server>>, Json(upload): Json<Upload>) -> StatusCode {
-    if !is_device(&upload.device) {
-        return StatusCode::BAD_REQUEST;
+async fn report(State(server): State<Arc<Server>>, Json(upload): Json<Upload>) -> Response {
+    if !is_device(&upload.device) || upload.reports.len() > 50 {
+        return StatusCode::BAD_REQUEST.into_response();
     }
-    // Unusable numbers are skipped rather than refused, or the phone would keep retrying the whole batch.
-    let votes: Vec<_> = upload.reports.iter().filter_map(|v| Some((number::parse(&v.number)?, v.tag))).collect();
-    write(server, move |store| store.report(&upload.device, &votes, crate::now())).await
+    let mut results = vec!["invalid"; upload.reports.len()];
+    let (indices, votes): (Vec<_>, Vec<_>) = upload
+        .reports
+        .iter()
+        .enumerate()
+        .filter_map(|(i, v)| Some((i, (number::parse(&v.number)?, v.tag))))
+        .unzip();
+    if votes.is_empty() {
+        return Json(results).into_response();
+    }
+    match write(&server, move |store| {
+        let accepted = store.report(&upload.device.to_ascii_lowercase(), &votes, crate::now())?;
+        Ok((accepted, store.batch_ready(PUBLISH_BATCH)?))
+    })
+    .await
+    {
+        Ok((accepted, ready)) => {
+            for (i, accepted) in indices.into_iter().zip(accepted) {
+                results[i] = if accepted { "accepted" } else { "deferred" };
+            }
+            if ready {
+                let _ = server.publish.try_send(());
+            }
+            Json(results).into_response()
+        }
+        Err(error) => error.into_response(),
+    }
 }
 
 async fn forget(State(server): State<Arc<Server>>, Path(id): Path<String>) -> StatusCode {
     if !is_device(&id) {
         return StatusCode::BAD_REQUEST;
     }
-    write(server, move |store| store.forget(&id)).await
+    match write(&server, move |store| store.forget(&id.to_ascii_lowercase())).await {
+        Ok(()) => {
+            let _ = server.publish.try_send(());
+            StatusCode::NO_CONTENT
+        }
+        Err(error) => error,
+    }
 }
 
 // Disk work runs off the request threads, so downloads stay quick while reports are being saved.
-async fn write(server: Arc<Server>, work: impl FnOnce(&mut Store) -> rusqlite::Result<()> + Send + 'static) -> StatusCode {
+async fn write<T: Send + 'static>(server: &Arc<Server>, work: impl FnOnce(&mut Store) -> rusqlite::Result<T> + Send + 'static) -> Result<T, StatusCode> {
+    let server = server.clone();
     match tokio::task::spawn_blocking(move || work(&mut server.store.lock().unwrap())).await {
-        Ok(Ok(())) => StatusCode::NO_CONTENT,
-        failed => {
-            eprintln!("could not save: {failed:?}");
-            StatusCode::INTERNAL_SERVER_ERROR
+        Ok(Ok(value)) => Ok(value),
+        Ok(Err(error)) => {
+            eprintln!("could not save: {error}");
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
+        }
+        Err(error) => {
+            eprintln!("could not complete write: {error}");
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
         }
     }
 }
@@ -149,7 +189,6 @@ mod tests {
     use super::*;
     use crate::pack::{Signer256, tests::SECRET};
     use axum::body::{Body, to_bytes};
-    use axum::http::Method;
     use std::collections::BTreeSet;
     use tower::ServiceExt;
 
@@ -159,6 +198,7 @@ mod tests {
             store: Mutex::new(Store::open(std::path::Path::new(":memory:")).unwrap()),
             numbers: Published::new(signer.numbers(&BTreeSet::from([447700900123]), 5)),
             content: Published::new(signer.content(include_str!("../../content/content.json")).unwrap()),
+            publish: std::sync::mpsc::sync_channel(1).0,
             visits: Mutex::default(),
             behind_proxy: false,
         })
@@ -202,7 +242,9 @@ mod tests {
         let good = format!(
             r#"{{"device":"{device}","reports":[{{"number":"8765432109","tag":"LoanAgent"}},{{"number":"112","tag":"Scam"}},{{"number":"8765432100","tag":null}}]}}"#
         );
-        assert_eq!(send(&server, Method::POST, "/v1/reports", JSON, &good).await.status(), StatusCode::NO_CONTENT);
+        let result = send(&server, Method::POST, "/v1/reports", JSON, &good).await;
+        assert_eq!(result.status(), StatusCode::OK);
+        assert_eq!(to_bytes(result.into_body(), usize::MAX).await.unwrap(), r#"["accepted","invalid","accepted"]"#);
         assert_eq!(
             send(&server, Method::DELETE, &format!("/v1/devices/{device}"), &[], "").await.status(),
             StatusCode::NO_CONTENT
@@ -215,7 +257,15 @@ mod tests {
     #[tokio::test]
     async fn floods_are_stopped() {
         let server = server();
-        server.visits.lock().unwrap().insert([10, 0, 0, 1].into(), REQUESTS_PER_HOUR);
+        let address = IpAddr::from([10, 0, 0, 1]);
+        server.visits.lock().unwrap().insert((address, true), WRITES_PER_HOUR);
+        assert_eq!(
+            send(&server, Method::POST, "/v1/reports", JSON, "{}").await.status(),
+            StatusCode::TOO_MANY_REQUESTS
+        );
+        // Someone flooding reports must not cut their neighbours off from the list.
+        assert_eq!(send(&server, Method::GET, "/v1/numbers", &[], "").await.status(), StatusCode::OK);
+        server.visits.lock().unwrap().insert((address, false), DOWNLOADS_PER_HOUR);
         assert_eq!(send(&server, Method::GET, "/v1/numbers", &[], "").await.status(), StatusCode::TOO_MANY_REQUESTS);
         // Without a proxy in front, the header is just something the caller typed.
         assert_eq!(

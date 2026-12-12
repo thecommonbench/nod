@@ -40,6 +40,7 @@ import app.nod.settings.SettingsScreen
 import app.nod.setup.Onboarding
 import app.nod.setup.PermissionScreen
 import app.nod.setup.nextPermission
+import app.nod.sync.Sync
 import app.nod.ui.Nod
 import app.nod.ui.NodTheme
 import app.nod.ui.push
@@ -69,6 +70,11 @@ open class MainActivity : ComponentActivity() {
         val caller = number?.takeIf { intent.action == null }?.let { Page.Caller(normalize(it)) }
         setContent { NodTheme(app.prefs.theme) { Root(app, listOfNotNull(Page.Home, caller), dialled) } }
         if (app.isPhoneApp) holdLogo()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Sync.catchUp(this)
     }
 
     // The logo stays until the calls are ready, so it never gives way to an empty list. The limit is for phones that read slowly.

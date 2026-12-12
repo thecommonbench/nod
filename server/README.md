@@ -1,12 +1,12 @@
 # Nod server
 
-Works out which numbers to warn about and sends signed updates to the app. Phones sync once a day in the background; calls never wait for it.
+Works out which numbers to warn about and sends signed updates to the app. Phones check for updates about once an hour. Opt-in reports get a separate background upload after a short wait, with the hourly job as a fallback. Android can delay both jobs. Incoming calls use the list on the phone.
 
 | Request | What it does |
 |---|---|
 | `GET /v1/numbers` | The signed list of reported numbers |
 | `GET /v1/content` | The signed guides, matching words, number series and corrected texts |
-| `POST /v1/reports` | Tags from people who turned on "Help others" |
+| `POST /v1/reports` | Up to 50 opt-in tags. Returns `accepted`, `invalid` or `deferred` for each entry, in request order. |
 | `DELETE /v1/devices/{id}` | Deletes everything one phone has sent |
 
 ## Run it
@@ -45,6 +45,8 @@ Edit `content/content.json` and **raise `version`**; phones ignore a file that i
 
 ## How a number gets listed
 
-At least 5 phones must report it, on at least 2 different days, and most must agree. Scam tags count most, loan agents less and telemarketers least. New phones count for less, reports fade with a 45-day half-life, and they are deleted after 180 days. The exact rules are in `src/score.rs`. The 140, 1600 and 1601 series can never be listed.
+At least five installations first seen seven or more days before their reports must explicitly tag the number Scam, across at least two days of reports. The same number needs at least four weighted Scam points and 80% weighted agreement against Fine or Delivery. A new installation's vote weighs 0.3 and does not qualify for the five votes. Telemarketer and LoanAgent do not contribute to the scam score. Reports have a 45-day half-life and are deleted after 180 days. The 140, 1600 and 1601 series can never be listed.
+
+Each installation has one vote per number. Changed numbers are checked every five minutes or when 100 are queued. Withdrawing all reports wakes the publisher. An hourly sweep handles aging and expiry. The server publishes only if the list changes during those checks. It accepts up to 50 changed votes per installation per UTC day, plus withdrawals. The phone retries deferred votes later. Installations are identified by random IDs; the age and vote thresholds discourage casual manipulation but do not prove that each ID is a separate person.
 
 `nod-server list | unlist <number>` overrides the score, for example when someone appeals. `undecide` returns the number to the score.

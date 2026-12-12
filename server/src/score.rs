@@ -31,35 +31,25 @@ const NEW_DEVICE_WEIGHT: f64 = 0.3;
 // Reports are the latest one from each phone, all for the same number.
 pub fn is_scam(reports: &[Report], today: i64) -> bool {
     let (mut against, mut support) = (0.0, 0.0);
-    let (mut devices, mut days) = (0, HashSet::new());
+    let (mut established, mut days) = (0, HashSet::new());
     for report in reports {
         let age = (today - report.day).max(0) as f64;
-        let trust = if report.day - report.device_since < NEW_DEVICE_DAYS {
-            NEW_DEVICE_WEIGHT
-        } else {
-            1.0
-        };
+        let known = report.day - report.device_since >= NEW_DEVICE_DAYS;
+        let trust = if known { 1.0 } else { NEW_DEVICE_WEIGHT };
         let weight = trust * 0.5_f64.powf(age / HALF_LIFE_DAYS);
-        match severity(report.tag) {
-            Some(severity) => {
-                against += weight * severity;
-                devices += 1;
-                days.insert(report.day);
+        match report.tag {
+            Tag::Scam => {
+                against += weight;
+                if known {
+                    established += 1;
+                    days.insert(report.day);
+                }
             }
-            None => support += weight,
+            Tag::Delivery | Tag::Fine => support += weight,
+            Tag::LoanAgent | Tag::Telemarketer => {}
         }
     }
-    devices >= MIN_DEVICES && days.len() >= MIN_DAYS && against >= MIN_SCORE && against / (against + support) >= MIN_AGREEMENT
-}
-
-// None means the caller is wanted. An annoying caller isn't a scammer, so sales calls add little.
-fn severity(tag: Tag) -> Option<f64> {
-    match tag {
-        Tag::Scam => Some(1.0),
-        Tag::LoanAgent => Some(0.5),
-        Tag::Telemarketer => Some(0.2),
-        Tag::Delivery | Tag::Fine => None,
-    }
+    established >= MIN_DEVICES && days.len() >= MIN_DAYS && against >= MIN_SCORE && against / (against + support) >= MIN_AGREEMENT
 }
 
 #[cfg(test)]
@@ -95,9 +85,10 @@ mod tests {
     }
 
     #[test]
-    fn new_phones_count_for_less() {
-        assert!(!is_scam(&reports(Tag::Scam, 10, 97), 100));
-        assert!(is_scam(&reports(Tag::Scam, 15, 97), 100));
+    fn new_phones_cannot_supply_the_established_votes() {
+        let mut mixed = reports(Tag::Scam, 4, 0);
+        mixed.extend(reports(Tag::Scam, 100, 97));
+        assert!(!is_scam(&mixed, 100));
     }
 
     #[test]
@@ -109,7 +100,10 @@ mod tests {
 
     #[test]
     fn sales_calls_are_not_scams() {
-        assert!(!is_scam(&reports(Tag::Telemarketer, 15, 0), 100));
+        let mut mixed = reports(Tag::Scam, 4, 0);
+        mixed.extend(reports(Tag::Telemarketer, 100, 0));
+        mixed.extend(reports(Tag::LoanAgent, 100, 0));
+        assert!(!is_scam(&mixed, 100));
     }
 
     #[test]
