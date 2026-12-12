@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nod.App
+import app.nod.BuildConfig
 import app.nod.Page
 import app.nod.R
 import app.nod.call.displayNumber
@@ -199,7 +200,7 @@ private fun CallItems(items: List<CallItem>, typed: String, scroll: LazyListStat
 // Only the phone app may clear this notice.
 @Suppress("MissingPermission")
 private fun Context.seenMissedCalls() {
-    if (isPhoneApp) getSystemService(TelecomManager::class.java).cancelMissedCallsNotification()
+    if (isPhoneApp && !BuildConfig.SANDBOX) getSystemService(TelecomManager::class.java).cancelMissedCallsNotification()
 }
 
 @Composable

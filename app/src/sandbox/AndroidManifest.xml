@@ -1,0 +1,30 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- With these gone, the sandbox can't read real contacts or calls, ring anyone, or go online. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.CALL_PHONE" tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
+
+    <application android:name=".sandbox.SandboxApp" android:label="Nod sandbox" tools:ignore="HardcodedText" tools:replace="android:name,android:label">
+        <activity android:name=".MainActivity" android:exported="false" tools:replace="android:exported">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+        <activity android:name=".sandbox.SandboxActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- In its own process, because Android's contacts and call log are too, and crossing over is part of the cost. -->
+        <provider android:name=".sandbox.FakePhone" android:authorities="${applicationId}.phone" android:exported="false" android:process=":phone" />
+
+        <!-- Real calls belong to the real Nod. -->
+        <activity-alias android:name=".phone.Dialler" tools:node="remove" />
+        <activity android:name=".call.AfterCallActivity" tools:node="remove" />
+        <service android:name=".phone.CallService" tools:node="remove" />
+        <service android:name=".call.CallScreener" tools:node="remove" />
+    </application>
+</manifest>

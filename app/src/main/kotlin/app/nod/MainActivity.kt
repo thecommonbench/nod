@@ -56,7 +56,7 @@ sealed interface Page : Serializable {
     data class Person(val id: Long) : Page
 }
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(base.app.localized(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {

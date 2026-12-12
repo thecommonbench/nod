@@ -62,7 +62,7 @@ interface CallStore {
     suspend fun untag(number: String)
 
     @Insert
-    suspend fun add(call: CallRecord)
+    suspend fun add(vararg calls: CallRecord)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun share(tag: SharedTag)

@@ -16,6 +16,7 @@ android {
         // Without these, Nod never goes online: it uses the content it ships with and has no scam list.
         buildConfigField("String", "SERVER", "\"${providers.gradleProperty("nod.server").getOrElse("")}\"")
         buildConfigField("String", "SERVER_KEY", "\"${providers.gradleProperty("nod.key").getOrElse("")}\"")
+        buildConfigField("boolean", "SANDBOX", "false")
     }
     // Play would otherwise leave Tamil out on phones set to another language, and Nod can switch by itself.
     bundle { language { enableSplit = false } }
@@ -27,6 +28,13 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+        // A second app full of made-up people and calls, for judging speed. Optimised like a release, so what it shows is real.
+        create("sandbox") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".sandbox"
+            signingConfig = signingConfigs["debug"]
+            buildConfigField("boolean", "SANDBOX", "true")
         }
     }
 }

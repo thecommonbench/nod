@@ -24,7 +24,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
 // The screens and the call screener share one copy of everything, so a changed setting applies to the next call.
-class App : Application() {
+open class App : Application() {
     // Outlives the call screener, which Android destroys as soon as it has answered.
     val scope = MainScope()
     val prefs by lazy { Prefs(this) }

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.nod.BuildConfig
 import app.nod.R
 import app.nod.app
 import app.nod.ui.Mood
@@ -84,7 +85,7 @@ enum class Permission(
     }
 }
 
-fun nextPermission(context: Context) = Permission.entries.find { !it.allowed(context) }
+fun nextPermission(context: Context) = if (BuildConfig.SANDBOX) null else Permission.entries.find { !it.allowed(context) }
 
 // Without onBack it stands alone: setup is over, but a permission was taken away since.
 @Composable

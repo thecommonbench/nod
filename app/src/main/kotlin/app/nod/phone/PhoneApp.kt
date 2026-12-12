@@ -10,9 +10,11 @@ import android.os.Bundle
 import android.provider.Settings
 import android.telecom.TelecomManager
 import androidx.core.content.ContextCompat
+import app.nod.BuildConfig
 import app.nod.guide.dial
 
-val Context.isPhoneApp get() = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_DIALER)
+// The sandbox build acts as the phone app for its own made-up phone, without holding the role.
+val Context.isPhoneApp get() = BuildConfig.SANDBOX || getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_DIALER)
 
 // Android accepts Nod as the phone app only while it opens phone numbers.
 fun Context.openNumbers(on: Boolean) = packageManager.setComponentEnabledSetting(
@@ -21,12 +23,12 @@ fun Context.openNumbers(on: Boolean) = packageManager.setComponentEnabledSetting
     PackageManager.DONT_KILL_APP,
 )
 
-fun Context.may(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+fun Context.may(permission: String) = BuildConfig.SANDBOX || ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
 // Calls at once as the phone app, whose role brings the permission. Otherwise it fills in the number in the user's own phone app.
 @Suppress("MissingPermission")
 fun Context.call(number: String) =
-    if (isPhoneApp) getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", number, null), Bundle()) else dial(number)
+    if (isPhoneApp && !BuildConfig.SANDBOX) getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", number, null), Bundle()) else dial(number)
 
 fun Context.appSettings() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
 

@@ -11,6 +11,7 @@ import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.PhoneLookup
 import androidx.core.net.toUri
 import app.nod.App
+import app.nod.BuildConfig
 import app.nod.call.normalize
 import app.nod.call.searchForms
 import app.nod.localized
@@ -121,7 +122,7 @@ class People(private val app: App) {
     }
 
     private fun <T> read(uri: Uri, columns: Array<String>, order: String? = null, row: Cursor.() -> T): List<T> = try {
-        app.contentResolver.query(uri, columns, null, null, order)?.use { cursor ->
+        app.contentResolver.query(uri.source(), columns, null, null, order)?.use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.row()) }
         }.orEmpty()
     } catch (_: SecurityException) {
@@ -139,7 +140,7 @@ class People(private val app: App) {
         }
         // Even watching for changes needs the permission.
         val watching = try {
-            allowed(permission).also { if (it) app.contentResolver.registerContentObserver(uri, true, observer) }
+            allowed(permission).also { if (it) app.contentResolver.registerContentObserver(uri.source(), true, observer) }
         } catch (_: SecurityException) {
             false
         }
@@ -150,6 +151,9 @@ class People(private val app: App) {
     // Losing the phone app role restarts Nod, which forgets everything kept here.
     private fun <T> Flow<T>.keep() = stateIn(app.scope, SharingStarted.WhileSubscribed(5_000), null)
 }
+
+// The sandbox build has its own contacts and call log, read the same way as Android's.
+private fun Uri.source() = if (BuildConfig.SANDBOX) buildUpon().authority("${BuildConfig.APPLICATION_ID}.phone").build() else this
 
 private fun spellings(number: String) = if (number.length == 10) listOf("+91$number", number, "0$number") else listOf(number)
 
