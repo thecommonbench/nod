@@ -20,6 +20,7 @@ import app.nod.App
 import app.nod.Extra
 import app.nod.MainActivity
 import app.nod.localized
+import app.nod.phone.isPhoneApp
 import app.nod.ui.NodTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -39,7 +40,8 @@ class CardWindow(private val app: App) {
     @Suppress("DEPRECATION")
     fun show(call: CallRecord, sample: Boolean = false) {
         hide()
-        if (!Settings.canDrawOverlays(app)) return
+        // Nod's own call screen fills a locked phone and carries the label itself.
+        if (call.verdict == Verdict.Safe || !Settings.canDrawOverlays(app) || (!sample && app.isPhoneApp && fullScreen())) return
         val owner = CardOwner()
         // A sample call has no details to show.
         val onHow = if (sample) null else {
@@ -75,10 +77,9 @@ class CardWindow(private val app: App) {
     }
 
     // A locked phone rings full screen. An unlocked one shows a popup at the top, and the card must sit below its Answer button.
-    private fun top(): Int {
-        val fullScreen = app.getSystemService(KeyguardManager::class.java).isKeyguardLocked || !app.getSystemService(PowerManager::class.java).isInteractive
-        return if (fullScreen) 0 else (PopupHeight * app.resources.displayMetrics.density).toInt()
-    }
+    private fun top() = if (fullScreen()) 0 else (PopupHeight * app.resources.displayMetrics.density).toInt()
+
+    private fun fullScreen() = app.getSystemService(KeyguardManager::class.java).isKeyguardLocked || !app.getSystemService(PowerManager::class.java).isInteractive
 
     // Reading the call state needs a phone permission, but the audio mode is open to all: it changes when a call is answered or stops ringing.
     // A muted call that is declined changes nothing here; AfterCallActivity covers that.

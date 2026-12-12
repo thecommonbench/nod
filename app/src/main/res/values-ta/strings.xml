@@ -25,7 +25,7 @@
 
     <string name="privacy_title">உங்கள் தகவல்களை Nod எப்படிப் பாதுகாக்கிறது</string>
     <string name="privacy_local">உங்கள் அழைப்புகளும் அழைப்பு வரலாறும் இந்த போனை விட்டு வெளியே போகாது.</string>
-    <string name="privacy_access">உங்கள் தொடர்புகளையோ மெசேஜ்களையோ அழைப்பின் ஒலியையோ Nod ஒருபோதும் அணுகாது.</string>
+    <string name="privacy_access">உங்கள் மெசேஜ்களையோ அழைப்பின் ஒலியையோ Nod ஒருபோதும் அணுகாது. உங்கள் போன் ஆப்பாக இருந்தால் மட்டுமே தொடர்புகளைப் பார்க்கும், அவற்றை எங்கும் அனுப்பாது.</string>
     <string name="privacy_tracking">கணக்கு தேவையில்லை, விளம்பரங்கள் இல்லை, கண்காணிப்பு இல்லை.</string>
     <string name="privacy_open">இதன் நிரல் வெளிப்படையானது, யார் வேண்டுமானாலும் சரிபார்க்கலாம்.</string>
 
@@ -40,7 +40,7 @@
     <string name="check_hint">Nod-ஐத் தேர்ந்தெடுத்து, “%1$s” என்பதைத் தட்டுங்கள்</string>
     <string name="check_hint_settings">“%1$s” என்பதைத் தட்டி, Nod-ஐத் தேர்ந்தெடுங்கள்</string>
     <string name="check_title">அழைப்புகள் ஒலிக்கும் முன் Nod சரிபார்க்க அனுமதியுங்கள்</string>
-    <string name="check_reason">Nod பார்ப்பது தொலைபேசி எண்ணை மட்டுமே. உங்கள் தொடர்புகளையோ நீங்கள் பேசுவதையோ அல்ல.</string>
+    <string name="check_reason">Nod பார்ப்பது தொலைபேசி எண்ணை மட்டுமே. நீங்கள் பேசுவதை அல்ல.</string>
 
     <string name="labels_task">அழைப்புத் திரையில் விவரம் காட்ட</string>
     <string name="labels_screen">பிற ஆப்ஸின் மேல் காட்டு</string>
@@ -259,4 +259,70 @@
     <string name="about_title">Nod பற்றி</string>
     <string name="about_version">திறந்த மூல ஆப் · பதிப்பு %1$s</string>
     <string name="about_credits">Anek எழுத்துருவும் Phosphor ஐகான்களும் பயன்படுத்தப்பட்டுள்ளன.</string>
+
+    <string name="tab_calls">அழைப்புகள்</string>
+    <string name="tab_contacts">தொடர்புகள்</string>
+    <string name="tab_shield">பாதுகாப்பு</string>
+    <string name="keypad">எண் பலகை</string>
+    <string name="call">அழை</string>
+    <string name="call_name">%1$s: அழை</string>
+    <string name="message">செய்தி அனுப்பு</string>
+    <string name="save">சேமி</string>
+    <string name="edit">திருத்து</string>
+    <string name="delete">அழி</string>
+    <string name="paste_number">எண்ணை ஒட்டு</string>
+    <string name="new_contact">புதிய தொடர்பு</string>
+    <string name="contacts_hint">பெயர் அல்லது எண்ணைத் தேடு</string>
+    <string name="contacts_none">இந்த போனில் சேமித்த தொடர்புகள் இங்கே தெரியும்.</string>
+    <string name="contacts_unmatched">இந்தப் பெயரிலோ எண்ணிலோ யாரும் இல்லை.</string>
+    <string name="contacts_access">தொடர்புகளைக் காட்ட, Android அமைப்புகளில் Nod-க்கு தொடர்புகள் அனுமதியைக் கொடுங்கள். அவை இந்த போனிலேயே இருக்கும்.</string>
+    <string name="calls_access">அழைப்புகளைக் காட்ட, Android அமைப்புகளில் Nod-க்கு அழைப்புப் பதிவு அனுமதியைக் கொடுங்கள். அவை இந்த போனிலேயே இருக்கும்.</string>
+    <string name="calls_none">நீங்கள் செய்யும், பெறும் அழைப்புகள் இங்கே தெரியும்.</string>
+    <string name="favourites">பிடித்தவர்கள்</string>
+    <string name="all_contacts">எல்லாத் தொடர்புகளும்</string>
+    <string name="numbers_saved">%1$d எண்கள்</string>
+    <string name="recent_calls">இவருடனான அழைப்புகள்</string>
+    <string name="kind_incoming">வந்தது</string>
+    <string name="kind_outgoing">செய்தது</string>
+    <string name="kind_missed">தவறியது</string>
+    <string name="kind_declined">நிராகரித்தது</string>
+
+    <string name="incoming_call">அழைப்பு வருகிறது</string>
+    <string name="ongoing_call">அழைப்பு நடக்கிறது</string>
+    <string name="calling">அழைக்கிறது…</string>
+    <string name="on_hold">காத்திருப்பில்</string>
+    <string name="call_ended">அழைப்பு முடிந்தது</string>
+    <string name="which_sim">எந்த சிம்மில் அழைக்க?</string>
+    <string name="conference">குழு அழைப்பு</string>
+    <string name="network_name">நெட்வொர்க் தரும் பெயர்: %1$s</string>
+    <string name="answer">எடு</string>
+    <string name="decline">நிராகரி</string>
+    <string name="hang_up">துண்டி</string>
+    <string name="reply">செய்தியில் பதிலளி</string>
+    <string-array name="replies">
+        <item>இப்போது பேச முடியாது. பிறகு அழைக்கிறேன்.</item>
+        <item>வந்துகொண்டிருக்கிறேன்.</item>
+        <item>செய்தி அனுப்ப முடியுமா?</item>
+    </string-array>
+    <string name="mute">மைக்கை அணை</string>
+    <string name="speaker">ஸ்பீக்கர்</string>
+    <string name="hold">காத்திருப்பு</string>
+    <string name="add_call">இன்னொரு அழைப்பு</string>
+    <string name="swap">மாற்று</string>
+    <string name="merge">இணை</string>
+    <string name="hide_keypad">எண் பலகையை மறை</string>
+    <string name="send_digits">%1$s அனுப்பு</string>
+    <string name="sound_phone">போன்</string>
+    <string name="sound_wired">இயர்போன்</string>
+    <string name="sound_bluetooth">புளூடூத்</string>
+    <string name="on">ஆன்</string>
+    <string name="off">ஆஃப்</string>
+    <string name="in_use">பயன்பாட்டில்</string>
+
+    <string name="phone_title">Nod-ஐ என் போன் ஆப்பாகப் பயன்படுத்து</string>
+    <string name="phone_off">Nod-இலேயே அழைக்கலாம், தொடர்புகளைப் பார்க்கலாம்</string>
+    <string name="phone_on">ஆன். திரும்ப மாற்ற, வேறு போன் ஆப்பைத் தேர்ந்தெடுங்கள்.</string>
+    <string name="phone_does">Nod-இலேயே அழைக்கலாம், எடுக்கலாம், தொடர்புகளையும் அழைப்புகளையும் பார்க்கலாம்.</string>
+    <string name="phone_private">உங்கள் தொடர்புகளும் அழைப்புகளும் இந்த போனிலேயே இருக்கும். Nod அவற்றை எங்கும் அனுப்பாது.</string>
+    <string name="phone_undo">Android அமைப்புகளில் எப்போது வேண்டுமானாலும் பழைய போன் ஆப்புக்குத் திரும்பலாம்.</string>
 </resources>

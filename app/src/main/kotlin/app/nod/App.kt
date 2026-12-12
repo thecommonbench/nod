@@ -11,6 +11,10 @@ import app.nod.call.Notices
 import app.nod.call.SharedTag
 import app.nod.call.Tag
 import app.nod.call.TaggedNumber
+import app.nod.phone.Line
+import app.nod.phone.People
+import app.nod.phone.isPhoneApp
+import app.nod.phone.openNumbers
 import app.nod.sync.Content
 import app.nod.sync.NumberList
 import app.nod.sync.Sync
@@ -27,6 +31,8 @@ class App : Application() {
     val calls by lazy { Room.databaseBuilder(this, NodDatabase::class.java, "nod.db").addMigrations(AddOutbox).build().calls() }
     val notices by lazy { Notices(this) }
     val card by lazy { CardWindow(this) }
+    val people by lazy { People(this) }
+    val line by lazy { Line() }
     val reported by lazy { NumberList(File(filesDir, "numbers")) }
     private val download by lazy { File(filesDir, "content.json") }
     // An app update can carry newer content than the last download, so the higher version wins.
@@ -39,6 +45,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         scope.launch(Dispatchers.IO) { Sync.schedule(this@App) }
+        // The user may have chosen another phone app since. Android restarts Nod when that happens.
+        if (!isPhoneApp) openNumbers(false)
     }
 
     fun updateContent(json: String) {

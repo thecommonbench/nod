@@ -163,7 +163,7 @@ fun Segments(@StringRes labels: List<Int>, picked: Int, round: Boolean = false, 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CheckSheet(title: String, @StringRes lines: List<Int>, onClose: () -> Unit) = ModalBottomSheet(onClose, containerColor = Nod.colors.surface) {
+fun CheckSheet(title: String, @StringRes lines: List<Int>, onClose: () -> Unit, action: @Composable () -> Unit = {}) = ModalBottomSheet(onClose, containerColor = Nod.colors.surface) {
     Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp).navigationBarsPadding(), Arrangement.spacedBy(16.dp)) {
         Text(title, Modifier.semantics { heading() }, style = Nod.type.title)
         lines.forEach {
@@ -172,6 +172,7 @@ fun CheckSheet(title: String, @StringRes lines: List<Int>, onClose: () -> Unit) 
                 Text(stringResource(it))
             }
         }
+        action()
     }
 }
 

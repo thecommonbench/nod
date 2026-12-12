@@ -29,7 +29,7 @@
 
     <string name="privacy_title">How Nod keeps your data private</string>
     <string name="privacy_local">Your calls and history never leave this phone.</string>
-    <string name="privacy_access">Nod never reads your contacts, messages or call audio.</string>
+    <string name="privacy_access">Nod never reads messages or call audio. It sees contacts only if you make it your phone app, and never sends them.</string>
     <string name="privacy_tracking">No account, no ads, no tracking.</string>
     <string name="privacy_open">The code is open, so anyone can check.</string>
 
@@ -45,7 +45,7 @@
     <string name="check_hint">Choose Nod, then tap %1$s</string>
     <string name="check_hint_settings">Tap %1$s, then choose Nod</string>
     <string name="check_title">Let Nod check calls before they ring</string>
-    <string name="check_reason">Nod sees only the phone number, never your contacts or what you say.</string>
+    <string name="check_reason">Nod sees only the phone number, never what you say.</string>
 
     <string name="labels_task">Show labels on the call screen</string>
     <string name="labels_screen">Display over other apps</string>
@@ -264,4 +264,70 @@
     <string name="about_title">About Nod</string>
     <string name="about_version">Open source · version %1$s</string>
     <string name="about_credits">Made with the Anek typeface and Phosphor icons.</string>
+
+    <string name="tab_calls">Calls</string>
+    <string name="tab_contacts">Contacts</string>
+    <string name="tab_shield">Shield</string>
+    <string name="keypad">Keypad</string>
+    <string name="call">Call</string>
+    <string name="call_name">Call %1$s</string>
+    <string name="message">Message</string>
+    <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="paste_number">Paste a number</string>
+    <string name="new_contact">New contact</string>
+    <string name="contacts_hint">Search name or number</string>
+    <string name="contacts_none">Contacts saved on this phone will appear here.</string>
+    <string name="contacts_unmatched">No one by that name or number.</string>
+    <string name="contacts_access">To show your contacts, allow Contacts for Nod in Android\'s settings. They stay on this phone.</string>
+    <string name="calls_access">To show your calls, allow Call logs for Nod in Android\'s settings. They stay on this phone.</string>
+    <string name="calls_none">Calls you make and get will appear here.</string>
+    <string name="favourites">Favourites</string>
+    <string name="all_contacts">All contacts</string>
+    <string name="numbers_saved" tools:ignore="PluralsCandidate">%1$d numbers</string>
+    <string name="recent_calls">Calls with this person</string>
+    <string name="kind_incoming">Incoming</string>
+    <string name="kind_outgoing">Outgoing</string>
+    <string name="kind_missed">Missed</string>
+    <string name="kind_declined">Declined</string>
+
+    <string name="incoming_call">Incoming call</string>
+    <string name="ongoing_call">Ongoing call</string>
+    <string name="calling">Calling…</string>
+    <string name="on_hold">On hold</string>
+    <string name="call_ended">Call ended</string>
+    <string name="which_sim">Call with which SIM?</string>
+    <string name="conference">Group call</string>
+    <string name="network_name">Name from the network: %1$s</string>
+    <string name="answer">Answer</string>
+    <string name="decline">Decline</string>
+    <string name="hang_up">Hang up</string>
+    <string name="reply">Reply with a message</string>
+    <string-array name="replies">
+        <item>I can\'t talk now. I\'ll call you later.</item>
+        <item>I\'m on my way.</item>
+        <item>Can you message me?</item>
+    </string-array>
+    <string name="mute">Mute</string>
+    <string name="speaker">Speaker</string>
+    <string name="hold">Hold</string>
+    <string name="add_call">Add call</string>
+    <string name="swap">Swap</string>
+    <string name="merge">Merge</string>
+    <string name="hide_keypad">Hide keypad</string>
+    <string name="send_digits">Send %1$s</string>
+    <string name="sound_phone">Phone</string>
+    <string name="sound_wired">Earphones</string>
+    <string name="sound_bluetooth">Bluetooth</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="in_use">In use</string>
+
+    <string name="phone_title">Use Nod as my phone app</string>
+    <string name="phone_off">Call people and see your contacts in Nod</string>
+    <string name="phone_on">On. To go back, choose another phone app.</string>
+    <string name="phone_does">Call, answer and see your contacts and calls in Nod.</string>
+    <string name="phone_private">Your contacts and calls stay on this phone. Nod never uploads them.</string>
+    <string name="phone_undo">Go back to your old phone app any time in Android\'s settings.</string>
 </resources>

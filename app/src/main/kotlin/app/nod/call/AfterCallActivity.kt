@@ -17,7 +17,9 @@ import app.nod.app
 import app.nod.localized
 import app.nod.tag
 import app.nod.ui.NodTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Android opens this when a call Nod checked ends. It asks about answered calls and leaves a notice for muted ones that weren't.
 // The call details it reads are plain text keys, so naming them is safe on Android 10, which never opens this.
@@ -35,6 +37,8 @@ class AfterCallActivity : ComponentActivity() {
         lifecycleScope.launch {
             // Any app can open this screen, so only numbers Nod really checked count.
             val call = number?.let { app.calls.latest(it) } ?: return@launch finish()
+            // Saved since it was checked, so there is nothing left to ask.
+            if (withContext(Dispatchers.IO) { app.people.find(number) } != null) return@launch finish()
             val answered = fromNotice || intent.getIntExtra(TelecomManager.EXTRA_DISCONNECT_CAUSE, 0).let { it == DisconnectCause.LOCAL || it == DisconnectCause.REMOTE }
             if (!answered && call.handling == Handling.Mute) app.notices.silenced(call)
             // TRAI doesn't allow spam tags on the 140, 1600 and 1601 series.

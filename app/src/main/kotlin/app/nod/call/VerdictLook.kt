@@ -33,7 +33,9 @@ fun displayNumber(context: Context, number: String?): String = when {
     number.length != 10 -> number
     number[0] in '6'..'9' -> "+91 ${number.take(5)} ${number.drop(5)}"
     number.startsWith("160") -> "${number.take(4)} ${number.substring(4, 7)} ${number.drop(7)}"
-    else -> "${number.take(3)} ${number.substring(3, 6)} ${number.drop(6)}"
+    number[0] == '1' -> "${number.take(3)} ${number.substring(3, 6)} ${number.drop(6)}"
+    // A landline, which is written with the 0 that normalizing took off.
+    else -> PhoneNumberUtils.formatNumber("0$number", "IN") ?: number
 }
 
 // Shorter than the call card's wording, so a row stays on one line. The user's own tag says more than Nod's guess.

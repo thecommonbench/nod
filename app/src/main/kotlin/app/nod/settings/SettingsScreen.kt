@@ -1,7 +1,12 @@
 package app.nod.settings
 
+import android.app.role.RoleManager
+import android.content.Intent
+import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -62,6 +67,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.nod.App
 import app.nod.BuildConfig
 import app.nod.Extra
@@ -72,6 +78,8 @@ import app.nod.Prefs
 import app.nod.R
 import app.nod.ThemeMode
 import app.nod.language
+import app.nod.phone.isPhoneApp
+import app.nod.phone.openNumbers
 import app.nod.setup.PrivacyPoints
 import app.nod.setup.title
 import app.nod.share
@@ -80,6 +88,7 @@ import app.nod.ui.CheckSheet
 import app.nod.ui.GroupTitle
 import app.nod.ui.Mood
 import app.nod.ui.Nod
+import app.nod.ui.NodButton
 import app.nod.ui.NodFace
 import app.nod.ui.Segments
 import app.nod.ui.SwitchLook
@@ -96,6 +105,7 @@ fun SettingsScreen(app: App, go: (Page) -> Unit, onBack: () -> Unit) = Column(Mo
     Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp)) {
         Protection(app.prefs)
         QuietHours(app.prefs)
+        PhoneApp()
         GroupTitle(stringResource(R.string.more))
         More(app, go)
     }
@@ -245,8 +255,40 @@ private fun TimePill(@StringRes label: Int, minutes: Int, modifier: Modifier, on
     ) { TimePicker(time) }
 }
 
+// Android asks before changing the phone app, and only its own settings can change it back.
 @Composable
-private fun More(app: App, go: (Page) -> Unit) = Card(Modifier.rise(2)) {
+private fun PhoneApp() = Card(Modifier.rise(2).padding(top = 12.dp)) {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(context.isPhoneApp) }
+    var refused by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val settings = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        refused = !context.isPhoneApp
+        if (refused) context.openNumbers(false)
+    }
+    LifecycleResumeEffect(Unit) {
+        on = context.isPhoneApp
+        onPauseOrDispose {}
+    }
+    MoreRow(
+        R.drawable.ic_phone,
+        R.string.phone_title,
+        stringResource(if (on) R.string.phone_on else R.string.phone_off),
+        Modifier.toggleable(on, null, null, role = Role.Switch) { if (on) context.startActivity(settings) else asking = true }.padding(horizontal = 4.dp, vertical = 4.dp),
+    ) { SwitchLook(on) }
+    if (asking) CheckSheet(stringResource(R.string.phone_title), listOf(R.string.phone_does, R.string.phone_private, R.string.phone_undo), { asking = false }) {
+        NodButton(stringResource(R.string.continue_), {
+            asking = false
+            context.openNumbers(true)
+            // After repeated refusals Android stops asking, so the settings page takes over.
+            ask.launch(if (refused) settings else context.getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_DIALER))
+        })
+    }
+}
+
+@Composable
+private fun More(app: App, go: (Page) -> Unit) = Card(Modifier.rise(3)) {
     val context = LocalContext.current
     val prefs = app.prefs
     val tags by app.calls.tags().collectAsState(emptyList())
@@ -277,7 +319,7 @@ private fun More(app: App, go: (Page) -> Unit) = Card(Modifier.rise(2)) {
         HorizontalDivider(color = Nod.colors.divider)
     }
     MoreRow(R.drawable.ic_code, R.string.about_title, stringResource(R.string.about_version, version), Modifier.clickable(null, null, role = Role.Button) { about = true })
-    if (about) CheckSheet(stringResource(R.string.about_title), PrivacyPoints + R.string.about_credits) { about = false }
+    if (about) CheckSheet(stringResource(R.string.about_title), PrivacyPoints + R.string.about_credits, { about = false })
 }
 
 // The choices move below the title when large text leaves no room beside it.

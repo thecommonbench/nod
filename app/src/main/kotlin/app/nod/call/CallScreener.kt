@@ -6,6 +6,7 @@ import android.telecom.CallScreeningService
 import app.nod.App
 import app.nod.Extra
 import app.nod.app
+import app.nod.phone.isPhoneApp
 import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,19 +25,23 @@ class CallScreener : CallScreeningService() {
             val call = withTimeoutOrNull(3_000) { withContext(Dispatchers.IO) { check(app, number, details.creationTimeMillis) } }
             respondToCall(details, response(call?.handling ?: Handling.Ring))
             if (call == null) return@launch
-            if (call.handling != Handling.Block && call.verdict != Verdict.Safe) app.card.show(call)
+            // As the phone app, Nod shows the card together with its own notice.
+            if (call.handling != Handling.Block && !app.isPhoneApp) app.card.show(call)
             app.calls.add(call)
             // Android 10 doesn't say when a call ends, so its notice can't wait for that.
             if (call.handling == Handling.Block || (call.handling == Handling.Mute && Build.VERSION.SDK_INT < Build.VERSION_CODES.R)) app.notices.silenced(call)
         }
     }
 
-    private suspend fun check(app: App, number: String?, at: Long): CallRecord {
+    private suspend fun check(app: App, number: String?, at: Long): CallRecord? {
+        val tag = number?.let { app.calls.tagOf(it)?.tag }
+        // As the phone app, Nod is asked about saved contacts too. They ring and aren't listed, unless the user blocked the number.
+        if (number != null && tag?.blocks != true && app.people.find(number) != null) return null
         val lastCall = number?.let { app.calls.lastCallAt(it) }
         val (verdict, handling) = decide(
             number = number,
             reported = number != null && number in app.reported,
-            tag = number?.let { app.calls.tagOf(it)?.tag },
+            tag = tag,
             calledJustNow = lastCall != null && at - lastCall in 0..RepeatWindow,
             level = app.prefs.level,
             extras = app.prefs.extras,

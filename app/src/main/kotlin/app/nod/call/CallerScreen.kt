@@ -1,5 +1,8 @@
 package app.nod.call
 
+import android.content.Intent
+import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Intents.Insert
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -44,8 +47,10 @@ import androidx.compose.ui.unit.dp
 import app.nod.App
 import app.nod.Page
 import app.nod.R
-import app.nod.guide.dial
 import app.nod.home.dayName
+import app.nod.phone.call
+import app.nod.phone.isPhoneApp
+import app.nod.phone.pastCalls
 import app.nod.tag
 import app.nod.ui.Card
 import app.nod.ui.GroupTitle
@@ -58,26 +63,32 @@ import app.nod.ui.rise
 import app.nod.ui.shrinkOnPress
 
 // Everything Nod knows about one number. The newest call decides the verdict, unless the user has tagged the number since.
+// As the phone app, Nod also opens this for numbers the user dialled, which it never checked.
 @Composable
 fun CallerScreen(app: App, number: String, go: (Page) -> Unit, onBack: () -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     TopBar(onBack)
     val calls by remember(number) { app.calls.from(number) }.collectAsState(emptyList())
     val tags by app.calls.tags().collectAsState(emptyList())
-    val call = calls.firstOrNull() ?: return@Column
+    val context = LocalContext.current
+    val phone = remember { context.isPhoneApp }
+    val log by app.people.log.collectAsState()
+    val call = calls.firstOrNull()
+    if (call == null && !phone) return@Column
     val tag = tags.find { it.number == number }?.tag
     val verdict = when (tag?.blocks) {
         true -> Verdict.Blocked
         false -> Verdict.Safe
-        null -> call.verdict
+        null -> call?.verdict ?: Verdict.Unknown
     }
     LazyColumn {
         item {
             About(call, number, verdict, tag)
-            Actions(app, number, verdict, tag)
+            Actions(app, number, verdict, tag, phone)
             if (verdict == Verdict.LikelyScam) HowItWorks(R.string.how_police, stringArrayResource(R.array.steps_police), verdict) { go(Page.Read("arrest")) }
             if (verdict == Verdict.Suspicious) HowItWorks(R.string.how_abroad, stringArrayResource(R.array.steps_abroad), verdict) { go(Page.Read("abroad")) }
             GroupTitle(stringResource(R.string.calls_from))
         }
+        if (phone) return@LazyColumn pastCalls(log.orEmpty().filter { it.number == number })
         itemsIndexed(calls, { _, it -> it.id }) { i, past ->
             val top = if (i == 0) 20.dp else 0.dp
             val bottom = if (i == calls.lastIndex) 20.dp else 0.dp
@@ -91,7 +102,7 @@ fun CallerScreen(app: App, number: String, go: (Page) -> Unit, onBack: () -> Uni
 }
 
 @Composable
-private fun About(call: CallRecord, number: String, verdict: Verdict, tag: Tag?) = Column(
+private fun About(call: CallRecord?, number: String, verdict: Verdict, tag: Tag?) = Column(
     Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
     Arrangement.spacedBy(8.dp),
     Alignment.CenterHorizontally,
@@ -101,15 +112,20 @@ private fun About(call: CallRecord, number: String, verdict: Verdict, tag: Tag?)
     Symbol(look.icon, look.tone, 64.dp)
     Text(displayNumber(number), Modifier.padding(top = 4.dp).semantics { heading() }, textAlign = TextAlign.Center, style = Nod.type.display)
     // The call's own wording, e.g. "You blocked this number", would be out of date once the tag is gone.
-    val detail = if (call.verdict == Verdict.Safe || call.verdict == Verdict.Blocked) call.copy(verdict = Verdict.Unknown, firstCall = false) else call
-    Text(shortDetail(detail, tag), color = Nod.colors.secondary, style = Nod.type.small)
+    val detail = if (call?.verdict == Verdict.Safe || call?.verdict == Verdict.Blocked) call.copy(verdict = Verdict.Unknown, firstCall = false) else call
+    if (detail != null) Text(shortDetail(detail, tag), color = Nod.colors.secondary, style = Nod.type.small)
     Text(stringResource(look.name), Modifier.background(tone.tint, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp), tone.text, style = Nod.type.small, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
-private fun Actions(app: App, number: String, verdict: Verdict, tag: Tag?) = Row(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 20.dp)) {
+private fun Actions(app: App, number: String, verdict: Verdict, tag: Tag?, phone: Boolean) = Row(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 20.dp)) {
     val context = LocalContext.current
-    Action(R.drawable.ic_phone, R.string.notice_call_back, Nod.colors.text) { context.dial(number) }
+    Action(R.drawable.ic_phone, R.string.notice_call_back, Nod.colors.text) { context.call(number) }
+    if (phone) {
+        Action(R.drawable.ic_user_plus, R.string.save, Nod.colors.text) {
+            context.startActivity(Intent(Intent.ACTION_INSERT_OR_EDIT).setType(Contacts.CONTENT_ITEM_TYPE).putExtra(Insert.PHONE, number))
+        }
+    }
     // TRAI doesn't allow spam tags on the 140, 1600 and 1601 series.
     if (verdict == Verdict.Verified || verdict == Verdict.Promotion) return@Row
     if (tag?.blocks == true) {

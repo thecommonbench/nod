@@ -52,7 +52,7 @@ val PrivacyPoints = listOf(R.string.privacy_local, R.string.privacy_access, R.st
 @Composable
 fun WelcomeScreen(prefs: Prefs, onStart: () -> Unit) {
     var privacy by rememberSaveable { mutableStateOf(false) }
-    if (privacy) CheckSheet(stringResource(R.string.privacy_title), PrivacyPoints) { privacy = false }
+    if (privacy) CheckSheet(stringResource(R.string.privacy_title), PrivacyPoints, { privacy = false })
     Screen(
         header = {
             Row(Modifier.rise(0).padding(start = 12.dp, top = 8.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {

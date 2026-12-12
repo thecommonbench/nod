@@ -46,6 +46,9 @@ interface CallStore {
     @Query("SELECT * FROM calls WHERE number = :number ORDER BY at DESC LIMIT 1")
     suspend fun latest(number: String): CallRecord?
 
+    @Query("SELECT * FROM calls WHERE at = :at LIMIT 1")
+    fun checked(at: Long): Flow<CallRecord?>
+
     @Query("SELECT * FROM tags")
     fun tags(): Flow<List<TaggedNumber>>
 

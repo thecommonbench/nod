@@ -29,6 +29,9 @@ import app.nod.call.normalize
 import app.nod.guide.AskScreen
 import app.nod.guide.GuideScreen
 import app.nod.home.HomeScreen
+import app.nod.phone.PersonScreen
+import app.nod.phone.PhoneTabs
+import app.nod.phone.isPhoneApp
 import app.nod.settings.NumbersScreen
 import app.nod.settings.SettingsScreen
 import app.nod.setup.Onboarding
@@ -47,6 +50,7 @@ sealed interface Page : Serializable {
     data object Ask : Page
     data class Read(val guide: String) : Page
     data class Caller(val number: String) : Page
+    data class Person(val id: Long) : Page
 }
 
 class MainActivity : ComponentActivity() {
@@ -55,8 +59,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val caller = intent.data?.schemeSpecificPart?.let { Page.Caller(normalize(it)) }
-        setContent { NodTheme(app.prefs.theme) { Root(app, listOfNotNull(Page.Home, caller)) } }
+        val number = intent.data?.schemeSpecificPart
+        // Other apps ask the phone app to show its keypad, with or without a number filled in.
+        val dialled = if (intent.action == Intent.ACTION_DIAL || (intent.action == Intent.ACTION_VIEW && number != null && intent.type == null)) number.orEmpty() else null
+        val caller = number?.takeIf { intent.action == null }?.let { Page.Caller(normalize(it)) }
+        setContent { NodTheme(app.prefs.theme) { Root(app, listOfNotNull(Page.Home, caller), dialled) } }
     }
 
     companion object {
@@ -68,24 +75,26 @@ class MainActivity : ComponentActivity() {
 
 // Setup runs once. After that only a missing permission stands between opening the app and Home.
 @Composable
-private fun Root(app: App, start: List<Page>) {
+private fun Root(app: App, start: List<Page>, dialled: String?) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(nextPermission(context) == null) }
+    var phone by remember { mutableStateOf(context.isPhoneApp) }
     LifecycleResumeEffect(Unit) {
         allowed = nextPermission(context) == null
+        phone = context.isPhoneApp
         onPauseOrDispose {}
     }
     Box(Modifier.fillMaxSize().background(Nod.colors.background)) {
         when {
             !app.prefs.setupDone -> Onboarding(app.prefs, onFinish = { app.prefs.setupDone = true })
             !allowed -> PermissionScreen(onDone = { allowed = true })
-            else -> Pages(app, start)
+            else -> Pages(app, start, phone, dialled)
         }
     }
 }
 
 @Composable
-private fun Pages(app: App, start: List<Page>) {
+private fun Pages(app: App, start: List<Page>, phone: Boolean, dialled: String?) {
     var open by rememberSaveable { mutableStateOf(start) }
     // Keeps each screen's scroll position while another one covers it.
     val kept = rememberSaveableStateHolder()
@@ -100,11 +109,12 @@ private fun Pages(app: App, start: List<Page>) {
         val page = pages.last()
         kept.SaveableStateProvider(page.toString()) {
             when (page) {
-                Page.Home -> HomeScreen(app, go)
+                Page.Home -> if (phone) PhoneTabs(app, go, dialled) else HomeScreen(app, go)
                 Page.Settings -> SettingsScreen(app, go, back)
                 Page.Numbers -> NumbersScreen(app, go, back)
                 Page.Ask -> AskScreen(app.content, go, back)
                 is Page.Read -> GuideScreen(app.content.guide(page.guide), back)
+                is Page.Person -> PersonScreen(app, page.id, back)
                 is Page.Caller -> CallerScreen(app, page.number, go, back)
             }
         }
