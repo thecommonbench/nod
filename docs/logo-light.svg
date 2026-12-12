@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 24" width="360" height="240" role="img" aria-label="Nod">
+  <style>
+    path { fill: none; stroke: #121417; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+    .face { transform: translate(18px, 17.6px) scale(.225) }
+    .eyes { transform-origin: 0 -1px; transform: scaleY(0) }
+    .head { transform-origin: 0 14px }
+    @media (prefers-reduced-motion: no-preference) {
+      .n, .d, .face, .head, .eyes { animation: 7s ease-in-out infinite }
+      .n { animation-name: n }
+      .d { animation-name: d }
+      .face { animation-name: wake }
+      .head { animation-name: nod }
+      .eyes { animation-name: eyes }
+    }
+    @keyframes n { 17%, 64% { transform: translateX(-3.6px) } 0%, 10%, 71%, 100% { transform: none } }
+    @keyframes d { 17%, 64% { transform: translateX(3.6px) } 0%, 10%, 71%, 100% { transform: none } }
+    @keyframes wake { 17%, 64% { transform: translate(18px, 13.6px) scale(.45) } 0%, 10%, 71%, 100% { transform: translate(18px, 17.6px) scale(.225) } }
+    @keyframes nod { 0%, 19%, 44%, 100% { transform: none } 25% { transform: translateY(5px) rotate(-8deg) } 31% { transform: translateY(-1.5px) } 37% { transform: translateY(4px) rotate(-5deg) } }
+    @keyframes eyes { 0%, 10%, 71%, 100% { transform: scaleY(0) } 17%, 52%, 58%, 64% { transform: none } 55% { transform: scaleY(.1) } }
+  </style>
+  <path class="n" d="M6.4 20V12.4M6.4 15.2C6.4 13.2 7.6 12.3 9.1 12.3S11.8 13.2 11.8 15.2V20" />
+  <path class="d" d="M30.8 7.2V20M30.8 16.4A3.5 3.5 0 1 1 23.8 16.4A3.5 3.5 0 1 1 30.8 16.4Z" />
+  <g class="face"><g class="head">
+    <circle r="16" fill="#E5532D" />
+    <g class="eyes" fill="#fff"><rect x="-7.6" y="-6.2" width="5.4" height="10.4" rx="2.7" /><rect x="2.2" y="-6.2" width="5.4" height="10.4" rx="2.7" /></g>
+  </g></g>
+</svg>
