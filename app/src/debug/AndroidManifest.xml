@@ -1,10 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:networkSecurityConfig="@xml/local_server">
-        <activity android:name=".GalleryActivity" android:exported="true" android:label="Nod gallery" android:taskAffinity="app.nod.gallery">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+        <!-- Not in the app list: open it with "adb shell am start -n app.nod/.GalleryActivity". -->
+        <activity android:name=".GalleryActivity" android:exported="true" android:taskAffinity="app.nod.gallery" />
     </application>
 </manifest>
