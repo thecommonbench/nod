@@ -84,15 +84,15 @@ private fun Gallery(prefs: Prefs) = Column(
         Text("Caption 13", color = Nod.colors.secondary, style = Nod.type.caption)
     }
     Card {
-        CallRow(R.drawable.ic_police_car_fill, Tone.Scam, "+91 98201 45210", "Likely scam", "Detail")
-        CallRow(R.drawable.ic_airplane_tilt_fill, Tone.Suspicious, "+91 98201 45210", "Suspicious", "Detail")
-        CallRow(R.drawable.ic_bank_fill, Tone.Verified, "+91 98201 45210", "Verified line", "Detail")
-        CallRow(R.drawable.ic_package_fill, Tone.Verified, "+91 98201 45210", "Verified line", "Detail")
-        CallRow(R.drawable.ic_megaphone_simple_fill, Tone.Neutral, "+91 98201 45210", "Promotion", "Detail")
-        CallRow(R.drawable.ic_user_fill, Tone.Neutral, "+91 98201 45210", "Unknown", "Detail")
-        CallRow(R.drawable.ic_hand_coins_fill, Tone.Blocked, "+91 98201 45210", "Blocked", "Detail")
-        CallRow(R.drawable.ic_prohibit_fill, Tone.Blocked, "+91 98201 45210", "Blocked", "Detail")
-        CallRow(R.drawable.ic_user_fill, Tone.Urgent, "+91 98201 45210", "May be urgent", "Detail")
+        CallRow(R.drawable.ic_police_car_fill, Tone.Scam, "+91 98201 •••••", "Likely scam", "Detail")
+        CallRow(R.drawable.ic_airplane_tilt_fill, Tone.Suspicious, "+91 98201 •••••", "Suspicious", "Detail")
+        CallRow(R.drawable.ic_bank_fill, Tone.Verified, "+91 98201 •••••", "Verified line", "Detail")
+        CallRow(R.drawable.ic_package_fill, Tone.Verified, "+91 98201 •••••", "Verified line", "Detail")
+        CallRow(R.drawable.ic_megaphone_simple_fill, Tone.Neutral, "+91 98201 •••••", "Promotion", "Detail")
+        CallRow(R.drawable.ic_user_fill, Tone.Neutral, "+91 98201 •••••", "Unknown", "Detail")
+        CallRow(R.drawable.ic_hand_coins_fill, Tone.Blocked, "+91 98201 •••••", "Blocked", "Detail")
+        CallRow(R.drawable.ic_prohibit_fill, Tone.Blocked, "+91 98201 •••••", "Blocked", "Detail")
+        CallRow(R.drawable.ic_user_fill, Tone.Urgent, "+91 98201 •••••", "May be urgent", "Detail")
     }
 }
 
