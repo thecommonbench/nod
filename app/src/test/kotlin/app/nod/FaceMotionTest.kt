@@ -3,7 +3,9 @@ package app.nod
 import app.nod.ui.Mood
 import app.nod.ui.Pose
 import app.nod.ui.logoPoseAt
+import app.nod.ui.paced
 import app.nod.ui.poseAt
+import app.nod.ui.stillFor
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -28,5 +30,21 @@ class FaceMotionTest {
     @Test fun `a rare logo rests for 18 seconds`() {
         for (age in 0L..18_000L step 100) assertEquals(Pose(awake = 0f), logoPoseAt(age, rare = true))
         assertEquals(1f, logoPoseAt(18_500, rare = true).awake, .001f)
+    }
+
+    @Test fun `a still face sleeps until just before its next move`() {
+        val rare = { age: Long -> logoPoseAt(age, rare = true) }
+        assertEquals(18_000L, stillFor(0, rare))
+        assertEquals(0L, stillFor(18_200, rare))
+        // Between the last nod and the blink.
+        assertEquals(1_300L, stillFor(2_000) { poseAt(Mood.Calm, it) })
+    }
+
+    @Test fun `a face moves twice, then once every half minute`() {
+        val period = Mood.Calm.period
+        assertEquals(9_000L, paced(9_000, period))
+        for (age in 10_000L..35_000L step 500) assertEquals(0L, paced(age, period))
+        assertEquals(850L, paced(35_850, period))
+        assertEquals(0L, paced(40_000, period))
     }
 }

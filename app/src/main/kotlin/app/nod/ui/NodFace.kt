@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.nod.R
 import app.nod.app
+import kotlinx.coroutines.delay
 
 // The face is drawn on a 32-unit grid.
 private const val Grid = 32f
@@ -57,7 +58,7 @@ private val D = path("M30.8 7.2V20M30.8 16.4A3.5 3.5 0 1 1 23.8 16.4A3.5 3.5 0 1
 
 private fun path(svg: String) = PathParser().parsePathString(svg).toPath()
 
-// Equal poses don't redraw, so a resting face costs no drawing. The loop stops when the screen isn't visible.
+// Even asking for a frame keeps the phone busy, so a face that is still sleeps until its next move. The loop stops when the screen isn't visible.
 @Composable
 private fun animatedPose(key: Any, rest: Pose, at: (Long) -> Pose): State<Pose> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -67,7 +68,12 @@ private fun animatedPose(key: Any, rest: Pose, at: (Long) -> Pose): State<Pose> 
         val motion = coroutineContext[MotionDurationScale]
         val born = withInfiniteAnimationFrameMillis { it }
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (motion?.scaleFactor != 0f) withInfiniteAnimationFrameMillis { pose.value = at(it - born) }
+            while (motion?.scaleFactor != 0f) {
+                val age = withInfiniteAnimationFrameMillis { it - born }
+                pose.value = at(age)
+                // Fast screens refresh 120 times a second; skipping every other one looks the same.
+                delay(stillFor(age, at).coerceAtLeast(8))
+            }
             pose.value = rest
         }
     }
@@ -80,7 +86,7 @@ private fun animatedPose(key: Any, rest: Pose, at: (Long) -> Pose): State<Pose> 
 fun NodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
     val paused = LocalContext.current.app.prefs.paused
     val shown = if (paused) Mood.Sad else mood
-    val pose by animatedPose(shown, Pose()) { poseAt(shown, it) }
+    val pose by animatedPose(shown, Pose()) { poseAt(shown, paced(it, shown.period)) }
     val color by animateColorAsState(if (paused) Nod.colors.brandOff else Nod.colors.brand)
     Canvas(modifier.size(size)) { scale(this.size.width / Grid, Offset.Zero) { drawFace(shown, pose, color) } }
 }
@@ -91,7 +97,12 @@ fun NodLogo(height: Dp, modifier: Modifier = Modifier, letters: Color = Nod.colo
     val name = stringResource(R.string.app_name)
     val paused = LocalContext.current.app.prefs.paused
     val pose by animatedPose(paused, Pose(awake = if (paused) 1f else 0f)) {
-        if (!paused) logoPoseAt(it, rare) else if (rare) Pose() else poseAt(Mood.Sad, it)
+        when {
+            paused -> if (rare) Pose() else poseAt(Mood.Sad, paced(it, Mood.Sad.period))
+            // A rare logo has its own long rest.
+            rare -> logoPoseAt(it, rare = true)
+            else -> logoPoseAt(paced(it, LogoPeriod), rare = false)
+        }
     }
     // Keeps the face from popping in or out when protection is switched.
     val held by animateFloatAsState(if (paused) 1f else 0f, tween(400))
