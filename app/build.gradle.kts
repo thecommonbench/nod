@@ -24,6 +24,8 @@ android {
     // The same file the server sends out, so both start from one source.
     sourceSets["main"].assets.directories.add("../content")
     buildTypes {
+        // Nod dev, for trying changes with real calls. It has its own ID so it can sit beside the public Nod.
+        debug { applicationIdSuffix = ".dev" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
