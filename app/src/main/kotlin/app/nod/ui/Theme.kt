@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -54,6 +55,9 @@ class NodColors(
     val raised: Color,
     val onRaised: Color,
     val accent: Color,
+    val off: Color,
+    val ring: Color,
+    val shadow: Color,
 ) {
     fun tone(tone: Tone) = if (dark) tone.dark else tone.light
 }
@@ -70,6 +74,9 @@ private val Light = NodColors(
     raised = Ink,
     onRaised = Color.White,
     accent = Ink,
+    off = Color(0xFFE4E7EC),
+    ring = Color(0xFF98A2B3),
+    shadow = Color(0x14101828),
 )
 private val Dark = NodColors(
     dark = true,
@@ -82,15 +89,20 @@ private val Dark = NodColors(
     raised = Color(0xFF3A3F47),
     onRaised = Color(0xFFECEEF1),
     accent = Color(0xFFE2E5E9),
+    off = Color(0xFF30343B),
+    ring = Color(0xFF5B626C),
+    shadow = Color(0x33000000),
 )
 
 @Immutable
 class NodType(font: FontFamily) {
-    val caption = TextStyle(fontFamily = font, fontSize = 13.sp, lineHeight = 1.35.em)
-    val small = TextStyle(fontFamily = font, fontSize = 14.sp, lineHeight = 1.4.em)
-    val body = TextStyle(fontFamily = font, fontSize = 16.sp, lineHeight = 1.35.em)
-    val title = TextStyle(fontFamily = font, fontSize = 22.sp, lineHeight = 1.35.em, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em)
-    val display = TextStyle(fontFamily = font, fontSize = 28.sp, lineHeight = 1.15.em, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em)
+    // Android trims the space above and below a text block; keeping it matches the spacing in the mockups.
+    private val base = TextStyle(fontFamily = font, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+    val caption = base.copy(fontSize = 13.sp, lineHeight = 1.35.em)
+    val small = base.copy(fontSize = 14.sp, lineHeight = 1.4.em)
+    val body = base.copy(fontSize = 16.sp, lineHeight = 1.35.em)
+    val title = base.copy(fontSize = 22.sp, lineHeight = 1.35.em, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em)
+    val display = base.copy(fontSize = 28.sp, lineHeight = 1.15.em, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em)
 }
 
 private fun anek(@FontRes file: Int) = NodType(FontFamily(listOf(400, 600, 700).map {

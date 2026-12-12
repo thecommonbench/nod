@@ -1,3 +1,71 @@
 <resources>
     <string name="app_name" translatable="false">Nod</string>
+    <string name="back">Back</string>
+    <string name="continue_">Continue</string>
+    <string name="open_settings">Open settings</string>
+    <string name="done">Done</string>
+
+    <string name="likely_scam">Likely scam</string>
+    <string name="suspicious">Suspicious</string>
+    <string name="verified_line">Verified line</string>
+    <string name="international_number">International number</string>
+
+    <string name="welcome_title">Know who\'s calling, before you pick up.</string>
+    <string name="welcome_text">Nod checks numbers you haven\'t saved and labels scams right on your call screen. No ads. Nothing uploaded.</string>
+    <string name="get_started">Get started</string>
+    <string name="sample_fake_police">Fake police</string>
+    <string name="sample_bank">State Bank of India</string>
+
+    <string name="privacy_title">How Nod keeps your data private</string>
+    <string name="privacy_local">Everything stays on this phone.</string>
+    <string name="privacy_access">Nod never reads your contacts, messages or call audio.</string>
+    <string name="privacy_tracking">No account, no ads, no tracking.</string>
+    <string name="privacy_open">The code is open, so anyone can check.</string>
+
+    <string name="setup_step">Setup step %1$d of 3</string>
+    <string name="permission_preview">On the next screen, Android shows this</string>
+    <string name="hint_turn_on">Turn it on, then press back to return to Nod</string>
+
+    <string name="check_task">Check calls before they ring</string>
+    <string name="check_screen">Default caller ID &amp; spam app</string>
+    <string name="check_row">Set as default</string>
+    <string name="check_hint">Choose Nod, then tap Set as default</string>
+    <string name="check_hint_settings">Tap Caller ID &amp; spam app, then choose Nod</string>
+    <string name="check_title">Let Nod check calls before they ring</string>
+    <string name="check_reason">Nod sees only the phone number, never your contacts or what you say.</string>
+
+    <string name="labels_task">Show labels on the call screen</string>
+    <string name="labels_screen">Display over other apps</string>
+    <string name="labels_row">Allow display over other apps</string>
+    <string name="labels_hint">Find Nod, turn it on, then press back</string>
+    <string name="labels_title">Let Nod show labels on your call screen</string>
+    <string name="labels_reason">Your phone app keeps ringing as usual. Nod only places a small card on top.</string>
+
+    <string name="notify_task">Tell you about muted calls</string>
+    <string name="notify_screen">Notifications</string>
+    <string name="notify_row">Allow notifications</string>
+    <string name="notify_hint">Tap Allow</string>
+    <string name="notify_title">Let Nod tell you about muted calls</string>
+    <string name="notify_reason">When Nod mutes or blocks a call, you get a short notice, so you can still call back.</string>
+
+    <string name="preset_title">How should Nod handle calls?</string>
+    <string name="preset_text">Pick one. You can change it any time in Settings.</string>
+    <string name="level_label">Just show labels</string>
+    <string name="level_label_text">Every call rings, with a label.</string>
+    <string name="level_scams">Mute scams</string>
+    <string name="level_scams_text">Likely scams and suspicious calls ring silently. Others ring.</string>
+    <string name="level_scams_badge">Most people</string>
+    <string name="level_unknowns">Mute all unknowns</string>
+    <string name="level_unknowns_text">Only saved contacts ring. Bigger labels, quiet nights.</string>
+    <string name="level_unknowns_badge">For elders</string>
+    <string name="extras">Extras</string>
+    <string name="extras_hint">· filled ones are on, tap to change</string>
+    <string name="extra_twice">Ring if they call twice</string>
+    <string name="extra_abroad">Ring calls from abroad</string>
+    <string name="extra_nights">Quiet nights</string>
+    <string name="extra_promo">Mute promo (140)</string>
+    <string name="extra_big">Bigger labels</string>
+
+    <string name="ready_title">You\'re protected</string>
+    <string name="ready_text">From now on, calls from numbers you haven\'t saved show a card like this.</string>
 </resources>

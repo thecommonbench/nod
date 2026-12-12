@@ -1,22 +1,44 @@
 package app.nod
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 enum class ThemeMode { Auto, Light, Dark }
 
-// Settings stay on the phone. Compose state mirrors the file so a change redraws the app at once.
+enum class Extra { RingTwice, RingAbroad, QuietNights, MutePromo, BigLabels }
+
+// Picking a level also switches on the extras that suit it, so setup needs no yes/no questions.
+enum class Level(val extras: Set<Extra>) {
+    Label(setOf(Extra.RingTwice, Extra.RingAbroad)),
+    MuteScams(setOf(Extra.RingTwice, Extra.QuietNights)),
+    MuteUnknowns(setOf(Extra.RingTwice, Extra.QuietNights, Extra.MutePromo, Extra.BigLabels)),
+}
+
+// Settings stay on the phone.
 class Prefs(context: Context) {
     private val file = context.getSharedPreferences("nod", Context.MODE_PRIVATE)
-    private var themeState by mutableStateOf(ThemeMode.valueOf(file.getString("theme", null) ?: ThemeMode.Auto.name))
 
-    var theme
-        get() = themeState
-        set(value) {
-            themeState = value
-            file.edit { putString("theme", value.name) }
+    var theme by saved(enum(file.getString("theme", null)) ?: ThemeMode.Auto) { putString("theme", it.name) }
+    var level by saved(enum(file.getString("level", null)) ?: Level.MuteScams) { putString("level", it.name) }
+    var extras by saved(file.getStringSet("extras", null)?.mapNotNull { enum<Extra>(it) }?.toSet() ?: level.extras) { on ->
+        putStringSet("extras", on.mapTo(mutableSetOf()) { it.name })
+    }
+
+    private inline fun <reified T : Enum<T>> enum(name: String?) = enumValues<T>().find { it.name == name }
+
+    // Mirrors the file in Compose state, so changing a setting redraws the app at once.
+    private fun <T> saved(initial: T, write: SharedPreferences.Editor.(T) -> Unit) = object : ReadWriteProperty<Prefs, T> {
+        private var state by mutableStateOf(initial)
+        override fun getValue(thisRef: Prefs, property: KProperty<*>) = state
+        override fun setValue(thisRef: Prefs, property: KProperty<*>, value: T) {
+            state = value
+            file.edit { write(value) }
         }
+    }
 }
