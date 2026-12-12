@@ -59,11 +59,11 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Modifier.rise(1).padding(start = 12.dp, top = 24.dp, end = 12.dp).softShadow(card, 24.dp)
                 .background(Nod.colors.surface, card).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            CallRow(R.drawable.ic_police_car_fill, Tone.Scam, "+91 98201 45210", stringResource(R.string.likely_scam), stringResource(R.string.sample_fake_police))
+            CallRow(R.drawable.ic_prohibit_fill, Tone.Blocked, "+91 98201 45210", stringResource(R.string.blocked), stringResource(R.string.detail_blocked))
             HorizontalDivider(color = Nod.colors.divider)
             CallRow(R.drawable.ic_airplane_tilt_fill, Tone.Suspicious, "+44 7700 900123", stringResource(R.string.suspicious), stringResource(R.string.international_number))
             HorizontalDivider(color = Nod.colors.divider)
-            CallRow(R.drawable.ic_bank_fill, Tone.Verified, "1600 123 456", stringResource(R.string.verified_line), stringResource(R.string.sample_bank))
+            CallRow(R.drawable.ic_bank_fill, Tone.Verified, "1600 123 456", stringResource(R.string.verified_line), stringResource(R.string.sample_verified))
         }
         Column(Modifier.rise(2).padding(start = 24.dp, top = 40.dp, end = 24.dp), Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, style = Nod.type.display)

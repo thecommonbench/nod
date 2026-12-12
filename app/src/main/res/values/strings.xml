@@ -9,12 +9,18 @@
     <string name="suspicious">Suspicious</string>
     <string name="verified_line">Verified line</string>
     <string name="international_number">International number</string>
+    <string name="promotion">Promotion</string>
+    <string name="unknown">Unknown</string>
+    <string name="may_be_urgent">May be urgent</string>
+    <string name="safe">Safe</string>
+    <string name="blocked">Blocked</string>
+    <string name="muted">Muted</string>
+    <string name="number_hidden">Number hidden</string>
 
     <string name="welcome_title">Know who\'s calling, before you pick up.</string>
     <string name="welcome_text">Nod checks numbers you haven\'t saved and labels scams right on your call screen. No ads. Nothing uploaded.</string>
     <string name="get_started">Get started</string>
-    <string name="sample_fake_police">Fake police</string>
-    <string name="sample_bank">State Bank of India</string>
+    <string name="sample_verified">Bank or government</string>
 
     <string name="privacy_title">How Nod keeps your data private</string>
     <string name="privacy_local">Everything stays on this phone.</string>
@@ -56,7 +62,7 @@
     <string name="level_scams_text">Likely scams and suspicious calls ring silently. Others ring.</string>
     <string name="level_scams_badge">Most people</string>
     <string name="level_unknowns">Mute all unknowns</string>
-    <string name="level_unknowns_text">Only saved contacts ring. Bigger labels, quiet nights.</string>
+    <string name="level_unknowns_text">Only saved contacts and verified lines ring. Bigger labels, quiet nights.</string>
     <string name="level_unknowns_badge">For elders</string>
     <string name="extras">Extras</string>
     <string name="extras_hint">· filled ones are on, tap to change</string>
@@ -68,4 +74,26 @@
 
     <string name="ready_title">You\'re protected</string>
     <string name="ready_text">From now on, calls from numbers you haven\'t saved show a card like this.</string>
+
+    <string name="card_unknown">Unknown caller</string>
+    <string name="card_urgent">Called twice in 3 min</string>
+    <string name="card_dont_answer">Don\'t answer</string>
+    <string name="detail_reported">Reported number</string>
+    <string name="detail_verified">Registered %1$s number</string>
+    <string name="detail_promotion">Registered marketing call</string>
+    <string name="detail_first_call">Not saved · first call from this number</string>
+    <string name="detail_called_before">Not saved · has called before</string>
+    <string name="detail_urgent">Could be urgent, so Nod let it ring</string>
+    <string name="detail_blocked">You blocked this number</string>
+    <string name="detail_safe">You marked this number safe</string>
+    <string name="short_first_call">First call</string>
+    <string name="short_called_before">Called before</string>
+    <string name="tip_scam">Police never arrest anyone over a call.</string>
+    <string name="tip_abroad">Police and TRAI never call from abroad.</string>
+    <string name="tip_verified">Safe to answer. Still, never share an OTP.</string>
+    <string name="tip_unknown">Nothing known yet. You can tag it after the call.</string>
+
+    <string name="protection_on">Protection on</string>
+    <string name="no_calls_title">No calls to show yet</string>
+    <string name="no_calls_text">Calls from numbers you haven\'t saved will appear here, each with a label.</string>
 </resources>

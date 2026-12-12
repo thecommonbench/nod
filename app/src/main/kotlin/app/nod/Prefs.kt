@@ -24,6 +24,7 @@ enum class Level(val extras: Set<Extra>) {
 class Prefs(context: Context) {
     private val file = context.getSharedPreferences("nod", Context.MODE_PRIVATE)
 
+    var setupDone by saved(file.getBoolean("setupDone", false)) { putBoolean("setupDone", it) }
     var theme by saved(enum(file.getString("theme", null)) ?: ThemeMode.Auto) { putString("theme", it.name) }
     var level by saved(enum(file.getString("level", null)) ?: Level.MuteScams) { putString("level", it.name) }
     var extras by saved(file.getStringSet("extras", null)?.mapNotNull { enum<Extra>(it) }?.toSet() ?: level.extras) { on ->

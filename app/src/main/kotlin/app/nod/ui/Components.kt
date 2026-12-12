@@ -75,7 +75,7 @@ fun Paragraph(text: String, modifier: Modifier = Modifier, align: TextAlign = Te
     Text(text, modifier, Nod.colors.secondary, textAlign = align, style = Nod.type.body.copy(lineHeight = 1.5.em))
 
 @Composable
-fun CallRow(@DrawableRes icon: Int, tone: Tone, number: String, verdict: String, detail: String) {
+fun CallRow(@DrawableRes icon: Int, tone: Tone, number: String, verdict: String, detail: String, time: String? = null) {
     val colors = Nod.colors.tone(tone)
     Row(
         Modifier.padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
@@ -85,7 +85,7 @@ fun CallRow(@DrawableRes icon: Int, tone: Tone, number: String, verdict: String,
         Box(Modifier.size(40.dp).background(colors.tint, CircleShape), Alignment.Center) {
             Icon(painterResource(icon), null, Modifier.size(19.dp), colors.icon)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(number, fontWeight = FontWeight.SemiBold)
             val line = buildAnnotatedString {
                 withStyle(SpanStyle(colors.text, fontWeight = FontWeight.SemiBold)) { append(verdict) }
@@ -93,6 +93,7 @@ fun CallRow(@DrawableRes icon: Int, tone: Tone, number: String, verdict: String,
             }
             Text(line, color = Nod.colors.secondary, style = Nod.type.small)
         }
+        if (time != null) Text(time, color = Nod.colors.secondary, style = Nod.type.caption)
     }
 }
 

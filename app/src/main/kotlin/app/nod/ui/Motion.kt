@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
-private val Settle = CubicBezierEasing(.2f, 0f, 0f, 1f)
+val Settle = CubicBezierEasing(.2f, 0f, 0f, 1f)
 
 // Going back mirrors the push, so the direction shows where you came from.
 fun push(forward: Boolean, distance: Int): ContentTransform =

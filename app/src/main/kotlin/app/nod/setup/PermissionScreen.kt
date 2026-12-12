@@ -82,8 +82,9 @@ enum class Permission(
 
 fun nextPermission(context: Context) = Permission.entries.find { !it.allowed(context) }
 
+// Without onBack it stands alone: setup is over, but a permission was taken away since.
 @Composable
-fun PermissionScreen(onBack: () -> Unit, onDone: () -> Unit) {
+fun PermissionScreen(onBack: (() -> Unit)? = null, onDone: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableStateOf(nextPermission(context) ?: Permission.Notify) }
     // After repeated refusals Android stops showing its dialogs, so a refused step switches to the settings page instead.
@@ -104,7 +105,7 @@ fun PermissionScreen(onBack: () -> Unit, onDone: () -> Unit) {
         }
     }
     Screen(
-        header = { SetupHeader(2, onBack) },
+        header = { if (onBack != null) SetupHeader(2, onBack) },
         footer = { NodButton(stringResource(if (viaSettings) R.string.open_settings else R.string.continue_), ask) },
     ) {
         SystemPreview(step, if (viaSettings) step.settingsHint else step.dialogHint)

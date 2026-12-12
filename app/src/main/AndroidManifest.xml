@@ -6,6 +6,7 @@
 
     <!-- Backup is off because it would copy call history to the cloud. -->
     <application
+        android:name=".App"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/no_backup"
         android:fullBackupContent="false"
@@ -17,6 +18,18 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Android opens this when a call Nod checked is over. -->
+        <activity
+            android:name=".call.PostCallActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.telecom.action.POST_CALL" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
         <service android:name=".call.CallScreener" android:exported="true" android:permission="android.permission.BIND_SCREENING_SERVICE">

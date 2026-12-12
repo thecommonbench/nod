@@ -37,7 +37,7 @@ class GalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val prefs = Prefs(this)
+        val prefs = app.prefs
         setContent { NodTheme(prefs.theme) { Gallery(prefs) } }
     }
 }
