@@ -43,7 +43,10 @@ Open the project in Android Studio, or run:
 
 Nod works on its own, without a server. To send out a shared list of reported numbers, [run your own](server/README.md).
 
-With [just](https://just.systems) installed, `just phone` puts two apps on a phone connected by USB: Nod, and **Nod sandbox**, which is filled with made-up contacts and calls for testing speed.
+With [just](https://just.systems) installed, `just phone` puts two test apps on a phone connected by USB. Both can sit beside the Nod from Releases:
+
+- **Nod dev** has your latest changes and works with real calls, once you allow it to check them.
+- **Nod sandbox** is filled with made-up contacts and calls, for testing speed.
 
 ## Licence
 

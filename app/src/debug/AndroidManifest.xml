@@ -1,6 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:networkSecurityConfig="@xml/local_server">
-        <!-- Not in the app list: open it with "adb shell am start -n app.nod/.GalleryActivity". -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="Nod dev" android:networkSecurityConfig="@xml/local_server" tools:ignore="HardcodedText" tools:replace="android:label">
+        <!-- Not in the app list: open it with "adb shell am start -n app.nod.dev/app.nod.GalleryActivity". -->
         <activity android:name=".GalleryActivity" android:exported="true" android:taskAffinity="app.nod.gallery" />
     </application>
 </manifest>

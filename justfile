@@ -6,7 +6,7 @@ adb := sdk / "platform-tools/adb"
 # Kept outside the project, so it can't be committed.
 key := env("NOD_KEY", home_directory() / "nod-release.jks")
 
-# Update Nod and Nod sandbox on the phone connected by USB
+# Update Nod dev and Nod sandbox on the phone connected by USB
 phone:
     # Checked first, so a missing phone doesn't cost a whole build.
     @"{{adb}}" -d get-state
