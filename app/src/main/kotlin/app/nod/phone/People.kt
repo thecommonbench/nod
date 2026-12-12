@@ -163,12 +163,3 @@ fun <T> List<LoggedCall>.inRows(day: (Long) -> T): List<List<LoggedCall>> = fold
 }
 
 private const val Keys = "22233344455566677778889999"
-
-// Finds people by number, or by spelling a name on the keypad: 7284 finds Ravi.
-fun Contact.matchesKeys(typed: String): Boolean {
-    val digits = typed.filter { it.isDigit() }
-    if (numbers.isEmpty() || digits.isEmpty() || typed.any { it in "*#,;" }) return false
-    return keys.any { it.startsWith(digits) } || searchNumbers.any { digits in it }
-}
-
-fun Contact.matchesText(typed: String) = matches(typed, name, searchNumbers)

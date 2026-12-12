@@ -178,7 +178,7 @@ private fun Calls(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().
     }
     // Search covers the whole history, not just what has been scrolled to.
     LaunchedEffect(Unit) { app.people.readAll() }
-    val found = remember(calls, typed) { calls.rows.filter { it.matches(typed) }.byDay() }
+    val found = remember(calls, typed) { calls.rows.filter(Search(typed)::finds).byDay() }
     if (found.isEmpty()) return@Column Note(R.string.calls_unmatched)
     CallItems(found, typed, rememberResults(typed), go)
 }
@@ -249,7 +249,7 @@ private fun Contacts(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize
     if (contacts.isEmpty()) return@Column Note(R.string.contacts_none)
     val typed = query.text.toString()
     if (typed.isNotBlank()) {
-        val found = remember(contacts, typed) { contacts.filter { it.matchesText(typed) } }
+        val found = remember(contacts, typed) { contacts.filter(Search(typed)::finds) }
         if (found.isEmpty()) return@Column Note(R.string.contacts_unmatched)
         return@Column LazyColumn(Modifier.fillMaxSize(), rememberResults(typed), PaddingValues(bottom = 24.dp)) { cardRows(found, { it.id }) { ContactRow(it, typed, go) } }
     }
@@ -282,7 +282,7 @@ private fun ContactRow(contact: Contact, typed: String, go: (Page) -> Unit) {
 private fun Keypad(app: App, typed: String, onType: (String) -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
     val context = LocalContext.current
     val contacts by app.people.contacts.collectAsStateWithLifecycle()
-    val found = remember(contacts, typed) { contacts.orEmpty().filter { it.matchesKeys(typed) } }
+    val found = remember(contacts, typed) { contacts.orEmpty().filter(Search(typed)::findsByKeys) }
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(vertical = 12.dp)) {
         cardRows(found, { it.id }) { contact ->
             val number = contact.numbers.find { normalize(typed) in normalize(it) } ?: contact.numbers.firstOrNull().orEmpty()

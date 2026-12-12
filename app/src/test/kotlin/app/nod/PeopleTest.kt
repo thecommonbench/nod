@@ -1,15 +1,15 @@
 package app.nod
 
+import app.nod.call.searchForms
 import app.nod.phone.CallRow
 import app.nod.phone.Contact
 import app.nod.phone.Kind
 import app.nod.phone.LoggedCall
+import app.nod.phone.Search
 import app.nod.phone.byDay
 import app.nod.phone.byNumber
 import app.nod.phone.inRows
 import app.nod.phone.matchIn
-import app.nod.phone.matchesKeys
-import app.nod.phone.matchesText
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,24 +21,24 @@ class PeopleTest {
 
     @Test
     fun `the keypad finds a name from the start of any word`() {
-        assertTrue(ravi.matchesKeys("7284"))
-        assertTrue(ravi.matchesKeys("26263"))
-        assertFalse(ravi.matchesKeys("284"))
-        assertFalse(ravi.matchesKeys(""))
+        assertTrue(Search("7284").findsByKeys(ravi))
+        assertTrue(Search("26263").findsByKeys(ravi))
+        assertFalse(Search("284").findsByKeys(ravi))
+        assertFalse(Search("").findsByKeys(ravi))
     }
 
     @Test
     fun `a number is found however it is spelled`() {
-        listOf("98400", "09840012345", "919840012345", "+9198400").forEach { assertTrue(it, ravi.matchesKeys(it)) }
-        assertTrue(ravi.matchesText("98400 12"))
-        assertTrue(ravi.matchesText("ravi"))
-        assertFalse(ravi.matchesText("kumar"))
+        listOf("98400", "09840012345", "919840012345", "+9198400").forEach { assertTrue(it, Search(it).findsByKeys(ravi)) }
+        assertTrue(Search("98400 12").finds(ravi))
+        assertTrue(Search("ravi").finds(ravi))
+        assertFalse(Search("kumar").finds(ravi))
     }
 
     @Test
     fun `the keypad keeps service codes and contacts with no number out of speed dial`() {
-        assertFalse(ravi.matchesKeys("*7284#"))
-        assertFalse(ravi.copy(numbers = emptyList()).matchesKeys("7284"))
+        assertFalse(Search("*7284#").findsByKeys(ravi))
+        assertFalse(Search("7284").findsByKeys(ravi.copy(numbers = emptyList())))
     }
 
     @Test
@@ -71,8 +71,8 @@ class PeopleTest {
 
     @Test
     fun `letters search names only`() {
-        assertFalse(ravi.matchesText("flat 2"))
-        assertFalse(ravi.matchesText("2b"))
+        assertFalse(Search("flat 2").finds(ravi))
+        assertFalse(Search("2b").finds(ravi))
     }
 
     @Test
@@ -82,5 +82,12 @@ class PeopleTest {
         assertEquals(listOf("day", "first", "last", "day", "first last"), rows.map { if (it is CallRow) listOfNotNull("first".takeIf { _ -> it.first }, "last".takeIf { _ -> it.last }).joinToString(" ") else "day" })
     }
 
-    private fun row(id: Long, day: LocalDate) = CallRow(id, "", "", null, null, Kind.Incoming, id, day, 1, false, null, null)
+    @Test
+    fun `calls are found by name or by any spelling of the number`() {
+        val call = row(1, LocalDate.of(2026, 12, 12)).copy(title = "Anand Ravi", searchNumbers = searchForms("9840012345"))
+        listOf("ravi", "84 001", "098400", "+91 98400").forEach { assertTrue(it, Search(it).finds(call)) }
+        listOf("kumar", "84 002", "2b").forEach { assertFalse(it, Search(it).finds(call)) }
+    }
+
+    private fun row(id: Long, day: LocalDate) = CallRow(id, "", "", null, null, Kind.Incoming, id, day, 1, false, null, null, emptyList())
 }

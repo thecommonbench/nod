@@ -29,6 +29,7 @@ data class CallRow(
     val saved: Boolean,
     val contact: Contact?,
     val verdict: Verdict?,
+    val searchNumbers: List<String>,
     val first: Boolean = false,
     val last: Boolean = false,
 ) : CallItem
@@ -56,17 +57,29 @@ fun callList(words: Context, log: List<LoggedCall>, people: Map<String, Contact>
             call.id, name ?: displayNumber(words, call.number),
             "${words.getString(call.kind.label)} · ${DateUtils.formatDateTime(words, call.at, DateUtils.FORMAT_SHOW_TIME)}",
             call.number, call.dialString, call.kind, call.at, day(call.at), calls.size, name != null, contact, verdicts[call.number].takeIf { name == null },
+            call.number?.let(::searchForms).orEmpty(),
         )
     })
 }
 
-fun CallRow.matches(typed: String) = matches(typed, title, number?.let(::searchForms).orEmpty())
+// What was typed, cleaned up once and then checked against everyone.
+class Search(typed: String) {
+    private val words = typed.trim()
 
-// Letters mean a name, so the 2 in "Flat 2B" doesn't bring up every number with a 2.
-fun matches(typed: String, name: String, numbers: List<String>): Boolean {
-    if (name.contains(typed.trim(), ignoreCase = true)) return true
-    val digits = typed.filter { it.isDigit() }
-    return digits.isNotEmpty() && typed.none { it.isLetter() } && numbers.any { digits in it }
+    // Letters mean a name, so the 2 in "Flat 2B" doesn't bring up every number with a 2.
+    private val digits = if (typed.any { it.isLetter() }) "" else typed.filter { it.isDigit() }
+    private val keys = if (typed.any { it in "*#,;" }) "" else digits
+
+    fun finds(call: CallRow) = matches(call.title, call.searchNumbers)
+
+    fun finds(contact: Contact) = matches(contact.name, contact.searchNumbers)
+
+    // On the keypad a name can be spelled too: 7284 finds Ravi.
+    fun findsByKeys(contact: Contact) = keys.isNotEmpty() && contact.numbers.isNotEmpty() &&
+        (contact.keys.any { it.startsWith(keys) } || contact.searchNumbers.any { keys in it })
+
+    private fun matches(name: String, numbers: List<String>) =
+        name.contains(words, ignoreCase = true) || digits.isNotEmpty() && numbers.any { digits in it }
 }
 
 // Which part of the title was searched for. Numbers are shown with spaces that nobody types.
