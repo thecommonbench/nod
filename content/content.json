@@ -1,0 +1,352 @@
+{
+  "version": 1,
+  "verified": [
+    "1600",
+    "1601"
+  ],
+  "promotion": [
+    "140"
+  ],
+  "texts": {},
+  "guides": [
+    {
+      "id": "arrest",
+      "tone": "scam",
+      "strong": [
+        "arrest",
+        "cbi ",
+        "warrant",
+        "narcotics",
+        "money laundering",
+        "giraftar",
+        "கைது",
+        "கைதி",
+        "வாரண்ட்",
+        "சிபிஐ",
+        "arrest pann"
+      ],
+      "weak": [
+        "police",
+        "customs",
+        "drugs",
+        "court",
+        "crime",
+        "case ",
+        "video call",
+        "skype",
+        "officer",
+        "aadhaar",
+        "போலீஸ்",
+        "காவல்",
+        "போதை",
+        "நீதிமன்ற",
+        "வழக்கு",
+        "வீடியோ கால்",
+        "அதிகாரி",
+        "ஆதார்"
+      ],
+      "text": {
+        "en": {
+          "phrase": "“You're under digital arrest”",
+          "who": "Fake police or CBI",
+          "summary": "Someone posing as police or CBI says you're linked to a crime and must pay to clear your name.",
+          "never": "Police never arrest anyone over a phone or video call.",
+          "giveaway": "The giveaway: they rush you and tell you to keep it secret.",
+          "act": "Hang up. Then call your local police station yourself.",
+          "story": "A ‘courier’ says a parcel in your name has drugs. You're passed to an ‘officer’ on video, sometimes in uniform, who shows fake warrants. You're told to stay on camera for hours and move money to a ‘safe RBI account’.",
+          "flags": "“Don't tell your family.” · “Stay on video.” · “Transfer now or be arrested today.” · Any request for OTP, screen share or money.",
+          "verdict": "Almost certainly a scam",
+          "why": "Police and CBI never arrest or question anyone over a call, and never ask for money."
+        },
+        "ta": {
+          "phrase": "“நீங்கள் டிஜிட்டல் கைதில் இருக்கிறீர்கள்”",
+          "who": "போலி போலீஸ் அல்லது CBI",
+          "summary": "போலீஸ் அல்லது CBI போல நடிக்கும் ஒருவர், ஒரு குற்றத்தில் உங்களுக்குத் தொடர்பு இருப்பதாகச் சொல்லி, அதிலிருந்து விடுபட பணம் கேட்பார்.",
+          "never": "போலீஸ் ஒருபோதும் போன் அல்லது வீடியோ காலில் யாரையும் கைது செய்வதில்லை.",
+          "giveaway": "அடையாளம்: அவசரப்படுத்துவார்கள், யாரிடமும் சொல்லக் கூடாது என்பார்கள்.",
+          "act": "அழைப்பைத் துண்டியுங்கள். பிறகு உங்கள் பகுதி காவல் நிலையத்தை நீங்களே அழையுங்கள்.",
+          "story": "உங்கள் பெயரில் வந்த பார்சலில் போதைப்பொருள் இருப்பதாக ஒரு ‘கூரியர்’ ஊழியர் சொல்வார். பிறகு வீடியோ காலில் ஒரு ‘அதிகாரி’யிடம் இணைப்பார்கள். அவர் சீருடையில் இருக்கலாம், போலி வாரண்டையும் காட்டலாம். பல மணி நேரம் கேமரா முன்பே இருக்கச் சொல்லி, பணத்தை ‘பாதுகாப்பான RBI கணக்கு’க்கு மாற்றச் சொல்வார்கள்.",
+          "flags": "“குடும்பத்தினரிடம் சொல்லாதீர்கள்.” · “வீடியோ காலைத் துண்டிக்காதீர்கள்.” · “இப்போதே பணம் அனுப்புங்கள், இல்லையென்றால் இன்றே கைது.” · OTP, ஸ்கிரீன் ஷேர் அல்லது பணம் கேட்பது.",
+          "verdict": "கிட்டத்தட்ட உறுதியாக மோசடி",
+          "why": "போலீஸ் அல்லது CBI போன் அழைப்பில் யாரையும் கைது செய்வதோ விசாரிப்பதோ இல்லை. பணமும் கேட்பதில்லை."
+        }
+      }
+    },
+    {
+      "id": "otp",
+      "tone": "scam",
+      "strong": [
+        "otp",
+        "kyc",
+        "cvv",
+        "upi pin",
+        "atm pin",
+        "screen share",
+        "anydesk",
+        "teamviewer",
+        "ஓடிபி",
+        "கேஒய்சி",
+        "ஸ்கிரீன் ஷேர்"
+      ],
+      "weak": [
+        "bank",
+        "card ",
+        "pin ",
+        "account",
+        "password",
+        "sbi ",
+        "hdfc",
+        "icici",
+        "block",
+        "வங்கி",
+        "பேங்க்",
+        "கணக்கு",
+        "கார்டு",
+        "பாஸ்வேர்ட்",
+        "முடக்க",
+        "பின் "
+      ],
+      "text": {
+        "en": {
+          "phrase": "“Share the OTP to update your KYC”",
+          "who": "Fake bank staff",
+          "summary": "Someone posing as your bank says your account will be blocked unless you share a code or update your KYC.",
+          "never": "Your bank never asks for an OTP, PIN or CVV on a call.",
+          "giveaway": "The giveaway: your account is ‘about to be blocked’.",
+          "act": "Hang up. Call the number printed on your card.",
+          "story": "They know your name and bank, and sound polite. They say your KYC has expired, then ask for an OTP or send a link to an app that shows them your screen. With either one they can take your money.",
+          "flags": "“Your account will be blocked today.” · “Read me the code you just got.” · “Install this app so I can help.” · A link sent by SMS or WhatsApp.",
+          "verdict": "Scam. Never share it",
+          "why": "No real bank or company asks for your OTP on a call. Whoever asks is trying to take your money."
+        },
+        "ta": {
+          "phrase": "“KYC புதுப்பிக்க OTP சொல்லுங்கள்”",
+          "who": "போலி வங்கி ஊழியர்",
+          "summary": "உங்கள் வங்கியிலிருந்து பேசுவது போல நடிப்பவர், OTP சொல்லாவிட்டால் அல்லது KYC புதுப்பிக்காவிட்டால் கணக்கு முடக்கப்படும் என்பார்.",
+          "never": "உங்கள் வங்கி ஒருபோதும் போனில் OTP, PIN அல்லது CVV கேட்பதில்லை.",
+          "giveaway": "அடையாளம்: உங்கள் கணக்கு ‘முடக்கப்படப் போகிறது’ என்பார்கள்.",
+          "act": "அழைப்பைத் துண்டியுங்கள். உங்கள் கார்டில் உள்ள எண்ணை அழையுங்கள்.",
+          "story": "உங்கள் பெயரும் வங்கியும் அவர்களுக்குத் தெரிந்திருக்கும், மரியாதையாகப் பேசுவார்கள். KYC காலாவதியாகிவிட்டது என்று சொல்லி OTP கேட்பார்கள், அல்லது உங்கள் திரையைப் பார்க்க உதவும் ஒரு ஆப்பின் லிங்கை அனுப்புவார்கள். இதில் ஏதாவது ஒன்று கிடைத்தாலே உங்கள் பணத்தை எடுக்க முடியும்.",
+          "flags": "“இன்றே உங்கள் கணக்கு முடக்கப்படும்.” · “இப்போது வந்த எண்ணைப் படியுங்கள்.” · “உதவிக்கு இந்த ஆப்பை இன்ஸ்டால் செய்யுங்கள்.” · SMS அல்லது WhatsApp-இல் வரும் லிங்க்.",
+          "verdict": "மோசடி. OTP-ஐப் பகிராதீர்கள்",
+          "why": "உண்மையான வங்கியோ நிறுவனமோ போன் அழைப்பில் OTP கேட்காது. கேட்பவர் உங்கள் பணத்தை எடுக்கப் பார்க்கிறார்."
+        }
+      }
+    },
+    {
+      "id": "parcel",
+      "tone": "suspicious",
+      "strong": [
+        "stuck in customs",
+        "parcel fee",
+        "customs fee",
+        "customs duty",
+        "கஸ்டம்ஸ் கட்டண",
+        "சுங்கக் கட்டண"
+      ],
+      "weak": [
+        "parcel",
+        "courier",
+        "package",
+        "customs",
+        "fedex",
+        "dhl ",
+        "delivery",
+        "fee ",
+        "pay ",
+        "பார்சல்",
+        "கூரியர்",
+        "கஸ்டம்ஸ்",
+        "சுங்க",
+        "கட்டண",
+        "பணம்"
+      ],
+      "text": {
+        "en": {
+          "phrase": "“Your parcel is stuck in customs”",
+          "who": "Fake courier",
+          "summary": "Someone posing as a courier says your parcel is held up and you must pay a fee to release it.",
+          "never": "Customs never call you to ask for a payment.",
+          "giveaway": "The giveaway: you weren't expecting a parcel.",
+          "act": "Hang up. Check your order in the app or site you bought from.",
+          "story": "They name a well-known courier and ask for a small fee through a link or a personal UPI ID. The link can steal your card details. Sometimes the call turns into a fake police call about drugs in the parcel.",
+          "flags": "“Pay now or it will be returned.” · A payment link in an SMS. · A personal UPI ID. · “I'll connect you to the police.”",
+          "verdict": "Very likely a scam",
+          "why": "Customs never call you to pay a fee. Couriers don't ask for money on the phone."
+        },
+        "ta": {
+          "phrase": "“உங்கள் பார்சல் கஸ்டம்ஸில் நிற்கிறது”",
+          "who": "போலி கூரியர்",
+          "summary": "கூரியர் ஊழியர் போல நடிப்பவர், உங்கள் பார்சல் நிறுத்தி வைக்கப்பட்டுள்ளது, அதை விடுவிக்கக் கட்டணம் கட்ட வேண்டும் என்பார்.",
+          "never": "கஸ்டம்ஸ் ஒருபோதும் உங்களை அழைத்துப் பணம் கேட்பதில்லை.",
+          "giveaway": "அடையாளம்: நீங்கள் எந்தப் பார்சலையும் எதிர்பார்க்கவில்லை.",
+          "act": "அழைப்பைத் துண்டியுங்கள். பொருள் வாங்கிய ஆப் அல்லது தளத்தில் உங்கள் ஆர்டரைப் பாருங்கள்.",
+          "story": "பிரபலமான ஒரு கூரியர் நிறுவனத்தின் பெயரைச் சொல்லி, லிங்க் அல்லது தனிநபர் UPI ID மூலம் சிறிய கட்டணம் கேட்பார்கள். அந்த லிங்க் உங்கள் கார்டு விவரங்களைத் திருடலாம். சில நேரம் பார்சலில் போதைப்பொருள் இருப்பதாகச் சொல்லும் போலி போலீஸ் அழைப்பாகவும் மாறும்.",
+          "flags": "“இப்போதே பணம் கட்டுங்கள், இல்லையென்றால் பார்சல் திரும்பிவிடும்.” · SMS-இல் வரும் பணம் கட்டும் லிங்க். · தனிநபர் UPI ID. · “உங்களைப் போலீஸிடம் இணைக்கிறேன்.”",
+          "verdict": "பெரும்பாலும் மோசடி",
+          "why": "கட்டணம் கேட்டு கஸ்டம்ஸ் உங்களை அழைப்பதில்லை. கூரியர் நிறுவனங்களும் போனில் பணம் கேட்பதில்லை."
+        }
+      }
+    },
+    {
+      "id": "sim",
+      "tone": "scam",
+      "strong": [
+        "trai ",
+        "sim will",
+        "sim block",
+        "sim card will",
+        "press 9",
+        "sim band",
+        "டிராய்",
+        "சிம் துண்டி",
+        "சிம் கட்",
+        "சிம் பிளாக்"
+      ],
+      "weak": [
+        "sim ",
+        "telecom",
+        "disconnect",
+        "block",
+        "cut ",
+        "number",
+        "jio ",
+        "airtel",
+        "சிம்",
+        "துண்டி",
+        "பிளாக்",
+        "எண்",
+        "நம்பர்"
+      ],
+      "text": {
+        "en": {
+          "phrase": "“Your SIM will be cut in 2 hours”",
+          "who": "Fake TRAI or telecom",
+          "summary": "Someone posing as TRAI or your phone company says your number will be disconnected.",
+          "never": "TRAI never calls people to disconnect their number.",
+          "giveaway": "The giveaway: a recording asks you to press 9.",
+          "act": "Hang up. If you're worried, contact your phone company yourself.",
+          "story": "A recorded voice says your number was used for illegal messages. Pressing 9 connects you to an ‘officer’, who asks for your Aadhaar details or passes you to fake police who ask for money.",
+          "flags": "“Press 9 to speak to an officer.” · “A case is filed on your number.” · Any request for Aadhaar, OTP or money.",
+          "verdict": "Almost certainly a scam",
+          "why": "TRAI never calls to cut off your SIM. Your phone company won't threaten you over a call."
+        },
+        "ta": {
+          "phrase": "“2 மணி நேரத்தில் உங்கள் SIM துண்டிக்கப்படும்”",
+          "who": "போலி TRAI அல்லது தொலைத்தொடர்பு நிறுவனம்",
+          "summary": "TRAI அல்லது உங்கள் மொபைல் நிறுவனம் போல நடிப்பவர், உங்கள் எண் துண்டிக்கப்படும் என்பார்.",
+          "never": "எண்ணைத் துண்டிப்பதாகச் சொல்ல TRAI ஒருபோதும் யாரையும் அழைப்பதில்லை.",
+          "giveaway": "அடையாளம்: பதிவு செய்யப்பட்ட குரல் 9-ஐ அழுத்தச் சொல்லும்.",
+          "act": "அழைப்பைத் துண்டியுங்கள். கவலையாக இருந்தால் உங்கள் மொபைல் நிறுவனத்தை நீங்களே தொடர்பு கொள்ளுங்கள்.",
+          "story": "உங்கள் எண்ணிலிருந்து சட்டவிரோத மெசேஜ்கள் அனுப்பப்பட்டதாக ஒரு பதிவுக் குரல் சொல்லும். 9-ஐ அழுத்தினால் ஒரு ‘அதிகாரி’ பேசுவார். அவர் உங்கள் ஆதார் விவரங்களைக் கேட்பார், அல்லது பணம் கேட்கும் போலி போலீஸிடம் இணைப்பார்.",
+          "flags": "“அதிகாரியிடம் பேச 9-ஐ அழுத்துங்கள்.” · “உங்கள் எண் மீது வழக்கு பதிவாகியுள்ளது.” · ஆதார், OTP அல்லது பணம் கேட்பது.",
+          "verdict": "கிட்டத்தட்ட உறுதியாக மோசடி",
+          "why": "உங்கள் SIM-ஐத் துண்டிக்க TRAI அழைப்பதில்லை. உங்கள் மொபைல் நிறுவனமும் போனில் மிரட்டாது."
+        }
+      }
+    },
+    {
+      "id": "loan",
+      "tone": "suspicious",
+      "strong": [
+        "loan app",
+        "call your contacts",
+        "call my contacts",
+        "morphed",
+        "கடன் ஆப்",
+        "லோன் ஆப்"
+      ],
+      "weak": [
+        "loan",
+        "recovery",
+        "emi ",
+        "threat",
+        "photos",
+        "contacts",
+        "pay ",
+        "abuse",
+        "கடன்",
+        "லோன்",
+        "வசூல்",
+        "மிரட்ட",
+        "புகைப்பட",
+        "போட்டோ",
+        "தொடர்பு",
+        "பணம்"
+      ],
+      "text": {
+        "en": {
+          "phrase": "“Pay now or we'll call your contacts”",
+          "who": "Loan app recovery",
+          "summary": "A loan app or its agent threatens to shame you in front of your family and friends unless you pay.",
+          "never": "No lender may threaten you or call your contacts to shame you.",
+          "giveaway": "The giveaway: the amount keeps growing, even after you pay.",
+          "act": "Don't pay out of fear. Save the messages and report them.",
+          "story": "An app offers a quick loan and copies your contacts and photos. Days later the calls begin: abuse, threats and edited photos sent to people you know. Some people are threatened over loans they never took.",
+          "flags": "“Pay in one hour.” · Abuse or threats. · Edited photos. · Payment to a personal UPI ID.",
+          "verdict": "Very likely a scam",
+          "why": "Real lenders can't threaten you or call your contacts. Paying usually brings more demands."
+        },
+        "ta": {
+          "phrase": "“இப்போதே பணம் கட்டுங்கள், இல்லையென்றால் உங்கள் தொடர்புகளை அழைப்போம்”",
+          "who": "கடன் ஆப் வசூல்",
+          "summary": "கடன் ஆப் அல்லது அதன் முகவர், பணம் கட்டாவிட்டால் குடும்பத்தினர், நண்பர்கள் முன் உங்களை அவமானப்படுத்துவதாக மிரட்டுவார்.",
+          "never": "கடன் கொடுத்த யாரும் உங்களை மிரட்டவோ, அவமானப்படுத்த உங்கள் தொடர்புகளை அழைக்கவோ கூடாது.",
+          "giveaway": "அடையாளம்: நீங்கள் பணம் கட்டிய பிறகும் தொகை கூடிக்கொண்டே போகும்.",
+          "act": "பயந்து பணம் கட்டாதீர்கள். மெசேஜ்களைச் சேமித்து வைத்துப் புகார் செய்யுங்கள்.",
+          "story": "உடனடிக் கடன் தருவதாகச் சொல்லும் ஒரு ஆப், உங்கள் தொடர்புகளையும் புகைப்படங்களையும் நகலெடுக்கும். சில நாட்களில் அழைப்புகள் தொடங்கும்: திட்டுதல், மிரட்டல், உங்களுக்குத் தெரிந்தவர்களுக்கு அனுப்பப்படும் திருத்திய புகைப்படங்கள். வாங்காத கடனுக்காகவும் சிலர் மிரட்டப்படுகிறார்கள்.",
+          "flags": "“ஒரு மணி நேரத்தில் பணம் கட்டுங்கள்.” · திட்டுதல் அல்லது மிரட்டல். · திருத்திய புகைப்படங்கள். · தனிநபர் UPI ID-க்குப் பணம் கேட்பது.",
+          "verdict": "பெரும்பாலும் மோசடி",
+          "why": "உண்மையான கடன் நிறுவனங்கள் உங்களை மிரட்டவோ உங்கள் தொடர்புகளை அழைக்கவோ கூடாது. பணம் கட்டினால் பெரும்பாலும் இன்னும் கேட்பார்கள்."
+        }
+      }
+    },
+    {
+      "id": "abroad",
+      "tone": "suspicious",
+      "strong": [
+        "missed call from +",
+        "missed call from abroad",
+        "one ring",
+        "வெளிநாட்டு மிஸ்டு கால்"
+      ],
+      "weak": [
+        "missed call",
+        "foreign",
+        "abroad",
+        "international",
+        "unknown country",
+        "மிஸ்டு கால்",
+        "வெளிநாட்டு",
+        "வெளிநாடு",
+        "+"
+      ],
+      "text": {
+        "en": {
+          "phrase": "One ring from a foreign number",
+          "who": "Missed call from abroad",
+          "summary": "Your phone rings once from a country you don't know, hoping you'll call back.",
+          "never": "You don't owe an unknown number a call back.",
+          "giveaway": "The giveaway: it stops before you can answer.",
+          "act": "Don't call back. Block the number.",
+          "story": "The phone rings once and stops, often at night. If you call back, you may reach a costly line that keeps you waiting while your balance runs out.",
+          "flags": "One short ring. · Several missed calls from different countries. · A recorded voice asking you to hold.",
+          "verdict": "Don't call back",
+          "why": "Missed calls from unknown foreign numbers are often bait. Calling back can cost you money."
+        },
+        "ta": {
+          "phrase": "வெளிநாட்டு எண்ணிலிருந்து ஒரே ஒரு ரிங்",
+          "who": "வெளிநாட்டு மிஸ்டு கால்",
+          "summary": "தெரியாத நாட்டிலிருந்து உங்கள் போன் ஒரு முறை ஒலிக்கும். நீங்கள் திரும்ப அழைப்பீர்கள் என்று எதிர்பார்ப்பார்கள்.",
+          "never": "தெரியாத எண்ணைத் திரும்ப அழைக்க வேண்டிய அவசியம் இல்லை.",
+          "giveaway": "அடையாளம்: நீங்கள் எடுப்பதற்குள் நின்றுவிடும்.",
+          "act": "திரும்ப அழைக்காதீர்கள். அந்த எண்ணை பிளாக் செய்யுங்கள்.",
+          "story": "போன் ஒரு முறை ஒலித்து நின்றுவிடும், பெரும்பாலும் இரவில். திரும்ப அழைத்தால், அதிகக் கட்டணம் உள்ள இணைப்பில் உங்களைக் காத்திருக்க வைக்கலாம். அதற்குள் உங்கள் பேலன்ஸ் கரைந்துவிடும்.",
+          "flags": "ஒரே ஒரு சிறிய ரிங். · வெவ்வேறு நாடுகளிலிருந்து பல மிஸ்டு கால்கள். · காத்திருக்கச் சொல்லும் பதிவுக் குரல்.",
+          "verdict": "திரும்ப அழைக்காதீர்கள்",
+          "why": "தெரியாத வெளிநாட்டு எண்களிலிருந்து வரும் மிஸ்டு கால்கள் பெரும்பாலும் தூண்டில். திரும்ப அழைத்தால் உங்களுக்குப் பணச் செலவாகலாம்."
+        }
+      }
+    }
+  ]
+}

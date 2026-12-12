@@ -6,3 +6,7 @@ build/
 local.properties
 *.jks
 *.keystore
+server/target/
+*.db
+*.db-*
+.env
