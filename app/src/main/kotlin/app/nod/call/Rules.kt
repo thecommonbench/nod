@@ -26,6 +26,9 @@ fun normalize(raw: String): String {
     }
 }
 
+// People type numbers with or without +91 or a leading zero, so each spelling counts. The number is normalized.
+fun searchForms(number: String) = if (number.startsWith("+")) listOf(number, "00" + number.drop(1)) else listOf("0$number", "91$number")
+
 // Times are minutes after midnight, and the night may run past it. Equal times mean no night at all.
 fun isNight(minute: Int, from: Int, until: Int) = (minute - from).mod(1440) < (until - from).mod(1440)
 

@@ -116,7 +116,7 @@ private fun ColumnScope.Caller(app: App, live: LiveCall, compact: Boolean) {
     val look = live.checked?.verdict?.look()
     // The keypad needs the room, and the warning matters more than the picture.
     if (compact) Box(Modifier.size(8.dp)) else Box(Modifier.padding(top = 24.dp, bottom = 16.dp)) {
-        if (contact != null) Avatar(contact, 96.dp) else Symbol(look?.icon ?: if (live.isConference) R.drawable.ic_users else R.drawable.ic_user_fill, look?.tone ?: Tone.Neutral, 96.dp)
+        if (contact != null) Avatar(contact.name, contact, 96.dp) else Symbol(look?.icon ?: if (live.isConference) R.drawable.ic_users else R.drawable.ic_user_fill, look?.tone ?: Tone.Neutral, 96.dp)
     }
     Text(live.name(context), Modifier.padding(horizontal = 24.dp).semantics { heading() }, textAlign = TextAlign.Center, style = Nod.type.display)
     val below = if (contact != null) displayNumber(live.number) else live.networkName?.let { stringResource(R.string.network_name, it) }

@@ -2,6 +2,7 @@ package app.nod.call
 
 import android.content.Context
 import android.telephony.PhoneNumberUtils
+import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -27,15 +28,20 @@ fun Verdict.look() = when (this) {
 @Composable
 fun displayNumber(number: String?) = displayNumber(LocalContext.current, number)
 
+// Android's own formatting is slow, and lists ask for the same numbers again and again.
+private val formatted = LruCache<String, String>(500)
+
+private fun format(number: String) = formatted[number] ?: (PhoneNumberUtils.formatNumber(number, "IN") ?: number).also { formatted.put(number, it) }
+
 fun displayNumber(context: Context, number: String?): String = when {
     number == null -> context.getString(R.string.number_hidden)
-    number.startsWith("+") -> PhoneNumberUtils.formatNumber(number, "IN") ?: number
+    number.startsWith("+") -> format(number)
     number.length != 10 -> number
     number[0] in '6'..'9' -> "+91 ${number.take(5)} ${number.drop(5)}"
     number.startsWith("160") -> "${number.take(4)} ${number.substring(4, 7)} ${number.drop(7)}"
     number[0] == '1' -> "${number.take(3)} ${number.substring(3, 6)} ${number.drop(6)}"
     // A landline, which is written with the 0 that normalizing took off.
-    else -> PhoneNumberUtils.formatNumber("0$number", "IN") ?: number
+    else -> format("0$number")
 }
 
 // Shorter than the call card's wording, so a row stays on one line. The user's own tag says more than Nod's guess.

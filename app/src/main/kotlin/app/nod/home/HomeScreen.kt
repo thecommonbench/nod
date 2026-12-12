@@ -184,10 +184,10 @@ private fun Note(text: String) = Text(text, Modifier.fillMaxWidth().padding(24.d
 // Each call is its own list item so long histories stay smooth; the first and last ones round off the card.
 private fun LazyListScope.day(context: Context, calls: List<CallRecord>, tagOf: Map<String, Tag>, go: (Page) -> Unit) {
     item("day ${calls[0].id}") { GroupTitle(dayName(context, calls[0].at)) }
-    itemsIndexed(calls, { _, call -> call.id }) { i, call ->
+    itemsIndexed(calls, { _, call -> call.id }, { _, _ -> "call" }) { i, call ->
         val top = if (i == 0) 20.dp else 0.dp
         val bottom = if (i == calls.lastIndex) 20.dp else 0.dp
-        Column(Modifier.rise(4).padding(horizontal = 12.dp).background(Nod.colors.surface, RoundedCornerShape(top, top, bottom, bottom))
+        Column(Modifier.padding(horizontal = 12.dp).background(Nod.colors.surface, RoundedCornerShape(top, top, bottom, bottom))
             .then(call.number?.let { Modifier.clickable(null, null, role = Role.Button) { go(Page.Caller(it)) } } ?: Modifier).padding(horizontal = 12.dp)) {
             val look = call.verdict.look()
             CallRow(look.icon, look.tone, displayNumber(call.number), stringResource(look.name), shortDetail(call, tagOf[call.number]), symbol = 44.dp) { TimeAndHandling(call) }

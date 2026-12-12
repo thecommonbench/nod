@@ -28,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nod.App
 import app.nod.Page
 import app.nod.R
@@ -71,7 +73,9 @@ fun CallerScreen(app: App, number: String, go: (Page) -> Unit, onBack: () -> Uni
     val tags by app.calls.tags().collectAsState(emptyList())
     val context = LocalContext.current
     val phone = remember { context.isPhoneApp }
-    val log by app.people.log.collectAsState()
+    val log by app.people.log.collectAsStateWithLifecycle()
+    // Calls with one person can lie far back.
+    LaunchedEffect(Unit) { app.people.readAll() }
     val call = calls.firstOrNull()
     if (call == null && !phone) return@Column
     val tag = tags.find { it.number == number }?.tag

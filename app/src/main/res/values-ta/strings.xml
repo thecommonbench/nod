@@ -278,6 +278,7 @@
     <string name="contacts_access">தொடர்புகளைக் காட்ட, Android அமைப்புகளில் Nod-க்கு தொடர்புகள் அனுமதியைக் கொடுங்கள். அவை இந்த போனிலேயே இருக்கும்.</string>
     <string name="calls_access">அழைப்புகளைக் காட்ட, Android அமைப்புகளில் Nod-க்கு அழைப்புப் பதிவு அனுமதியைக் கொடுங்கள். அவை இந்த போனிலேயே இருக்கும்.</string>
     <string name="calls_none">நீங்கள் செய்யும், பெறும் அழைப்புகள் இங்கே தெரியும்.</string>
+    <string name="calls_unmatched">இந்தப் பெயரிலோ எண்ணிலோ அழைப்புகள் இல்லை.</string>
     <string name="favourites">பிடித்தவர்கள்</string>
     <string name="all_contacts">எல்லாத் தொடர்புகளும்</string>
     <string name="numbers_saved">%1$d எண்கள்</string>

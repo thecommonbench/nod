@@ -6,6 +6,7 @@ import app.nod.R
 import app.nod.call.CallRecord
 import app.nod.call.Handling
 import app.nod.call.Verdict
+import app.nod.call.searchForms
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -21,12 +22,10 @@ fun Filter.matches(call: CallRecord) = when (this) {
     Filter.Blocked -> call.handling == Handling.Block
 }
 
-// People type numbers with or without +91 or a leading zero, so each spelling counts.
 fun CallRecord.hasNumber(query: String): Boolean {
     val digits = query.filter { it.isDigit() }
     if (number == null || digits.isEmpty()) return false
-    val spellings = if (number.startsWith("+")) listOf(number, "00" + number.drop(1)) else listOf("0$number", "91$number")
-    return spellings.any { digits in it }
+    return searchForms(number).any { digits in it }
 }
 
 fun List<CallRecord>.inLast(days: Int, now: Long) = filter { it.at > now - days * 86_400_000L }

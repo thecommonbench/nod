@@ -1,12 +1,16 @@
 package app.nod
 
+import app.nod.phone.CallRow
 import app.nod.phone.Contact
 import app.nod.phone.Kind
 import app.nod.phone.LoggedCall
+import app.nod.phone.byDay
 import app.nod.phone.byNumber
 import app.nod.phone.inRows
+import app.nod.phone.matchIn
 import app.nod.phone.matchesKeys
 import app.nod.phone.matchesText
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -56,4 +60,27 @@ class PeopleTest {
     }
 
     private fun call(id: Long, number: String, at: Long, kind: Kind = Kind.Incoming) = LoggedCall(id, number, kind, at, 0)
+
+    @Test
+    fun `search marks the part of a title that matched`() {
+        assertEquals(6..9, matchIn("Anand Ravi", "ravi"))
+        val number = "+91 98400 12345"
+        listOf("9840012", "09840012").forEach { assertEquals("98400 12", number.substring(matchIn(number, it)!!)) }
+        assertEquals(null, matchIn("Anand Ravi", "98400"))
+    }
+
+    @Test
+    fun `letters search names only`() {
+        assertFalse(ravi.matchesText("flat 2"))
+        assertFalse(ravi.matchesText("2b"))
+    }
+
+    @Test
+    fun `each day gets a heading and its rows know the card's ends`() {
+        val day = LocalDate.of(2026, 12, 12)
+        val rows = listOf(row(1, day), row(2, day), row(3, day.minusDays(1))).byDay()
+        assertEquals(listOf("day", "first", "last", "day", "first last"), rows.map { if (it is CallRow) listOfNotNull("first".takeIf { _ -> it.first }, "last".takeIf { _ -> it.last }).joinToString(" ") else "day" })
+    }
+
+    private fun row(id: Long, day: LocalDate) = CallRow(id, "", "", null, null, Kind.Incoming, id, day, 1, false, null, null)
 }

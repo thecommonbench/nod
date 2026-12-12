@@ -3,6 +3,9 @@ package app.nod
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -59,11 +62,26 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        app.people.open()
         val number = intent.data?.schemeSpecificPart
         // Other apps ask the phone app to show its keypad, with or without a number filled in.
         val dialled = if (intent.action == Intent.ACTION_DIAL || (intent.action == Intent.ACTION_VIEW && number != null && intent.type == null)) number.orEmpty() else null
         val caller = number?.takeIf { intent.action == null }?.let { Page.Caller(normalize(it)) }
         setContent { NodTheme(app.prefs.theme) { Root(app, listOfNotNull(Page.Home, caller), dialled) } }
+        if (app.isPhoneApp) holdLogo()
+    }
+
+    // The logo stays until the calls are ready, so it never gives way to an empty list. The limit is for phones that read slowly.
+    private fun holdLogo() {
+        val content = findViewById<View>(android.R.id.content)
+        val limit = SystemClock.uptimeMillis() + 500
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val ready = app.people.calls.value != null || SystemClock.uptimeMillis() > limit
+                if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return ready
+            }
+        })
     }
 
     companion object {

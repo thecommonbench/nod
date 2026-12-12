@@ -12,29 +12,74 @@ import android.provider.ContactsContract.PhoneLookup
 import androidx.core.net.toUri
 import app.nod.App
 import app.nod.call.normalize
+import app.nod.call.searchForms
+import app.nod.localized
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Numbers keep the spelling they were saved with, because that is what gets dialled.
-data class Contact(val id: Long, val name: String, val photo: Uri?, val starred: Boolean, val numbers: List<String>)
+data class Contact(val id: Long, val name: String, val photo: Uri?, val starred: Boolean, val numbers: List<String>, val thumb: Uri? = null) {
+    // Worked out once, when the contact is read, so searching stays instant with thousands of people.
+    val searchNumbers = numbers.flatMap { searchForms(normalize(it)) + it.filter(Char::isDigit) }
+    val keys = name.lowercase().split(' ').map { word -> word.map { if (it in 'a'..'z') Keys[it - 'a'] else it }.joinToString("") }
+        .let { words -> words.indices.map { words.drop(it).joinToString("") } }
+}
 
 enum class Kind { Incoming, Outgoing, Missed, Declined, Blocked }
 
-data class LoggedCall(val id: Long, val dialString: String?, val kind: Kind, val at: Long, val seconds: Long) {
-    val number get() = dialString?.let(::normalize)?.takeIf { it.any(Char::isDigit) }
+data class LoggedCall(val id: Long, val dialString: String?, val kind: Kind, val at: Long, val seconds: Long, val cachedName: String? = null) {
+    val number = dialString?.let(::normalize)?.takeIf { it.any(Char::isDigit) }
 }
 
 // Reads the phone's contacts and call log, which Android allows only while Nod is the phone app. Nothing here is stored or sent.
 class People(private val app: App) {
-    // Null until the first read finishes. Kept for a while after a screen closes, so moving between tabs doesn't flash.
-    val contacts = watch(READ_CONTACTS, Contacts.CONTENT_URI, ::readContacts)
-    val log = watch(READ_CALL_LOG, Calls.CONTENT_URI, ::readLog)
+    // Most people look at their newest calls, so older ones are read only when needed.
+    private val wanted = MutableStateFlow(100)
+    private val opened = MutableStateFlow(0)
+
+    // Null until the first read finishes. The last result is kept in memory, so a tab shows at once and then catches up.
+    val contacts = watch(READ_CONTACTS, Contacts.CONTENT_URI, ::readContacts).keep()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val log = wanted.flatMapLatest { count -> watch(READ_CALL_LOG, Calls.CONTENT_URI) { readLog(count) } }.keep()
+    val calls = combine(log.filterNotNull(), contacts.map { it?.byNumber() }, app.calls.all(), opened) { log, people, checked, _ ->
+        callList(app.localized(app), log, people, checked)
+    }.flowOn(Dispatchers.Default).keep()
+
+    // Starts reading while the logo is still on screen. Opening again also picks up a changed language or clock style.
+    fun open() {
+        if (!app.isPhoneApp) return
+        opened.value++
+        app.scope.launch {
+            withTimeoutOrNull(10_000) {
+                calls.filterNotNull().first()
+                contacts.filterNotNull().first()
+            }
+        }
+    }
+
+    // Doubling means a long history takes only a few reads, and a short visit never pays for it.
+    fun readMore() {
+        if ((log.value?.size ?: 0) >= wanted.value) wanted.value *= 2
+    }
+
+    fun readAll() {
+        wanted.value = Int.MAX_VALUE
+    }
 
     // Used while a call rings, when the full list may not be loaded.
     fun find(number: String): Contact? {
@@ -52,14 +97,18 @@ class People(private val app: App) {
         val numbers = read(Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.NUMBER)) {
             getLong(0) to getString(1)
         }.groupBy({ it.first }, { it.second })
-        val columns = arrayOf(Contacts._ID, Contacts.DISPLAY_NAME, Contacts.PHOTO_URI, Contacts.STARRED)
+        val columns = arrayOf(Contacts._ID, Contacts.DISPLAY_NAME, Contacts.PHOTO_URI, Contacts.STARRED, Contacts.PHOTO_THUMBNAIL_URI)
         return read(Contacts.CONTENT_URI, columns, order = "${Contacts.SORT_KEY_PRIMARY} COLLATE LOCALIZED") {
             val id = getLong(0)
-            Contact(id, getString(1).orEmpty(), getString(2)?.toUri(), getInt(3) == 1, numbers[id].orEmpty().filterNotNull().distinctBy(::normalize))
+            Contact(id, getString(1).orEmpty(), getString(2)?.toUri(), getInt(3) == 1, numbers[id].orEmpty().filterNotNull().distinctBy(::normalize), getString(4)?.toUri())
         }
     }
 
-    private fun readLog() = read(Calls.CONTENT_URI, arrayOf(Calls._ID, Calls.NUMBER, Calls.TYPE, Calls.DATE, Calls.DURATION, Calls.NUMBER_PRESENTATION), order = "${Calls.DATE} DESC") {
+    private fun readLog(count: Int) = read(
+        Calls.CONTENT_URI.buildUpon().appendQueryParameter(Calls.LIMIT_PARAM_KEY, count.toString()).build(),
+        arrayOf(Calls._ID, Calls.NUMBER, Calls.TYPE, Calls.DATE, Calls.DURATION, Calls.NUMBER_PRESENTATION, Calls.CACHED_NAME),
+        order = "${Calls.DATE} DESC",
+    ) {
         val kind = when (getInt(2)) {
             Calls.OUTGOING_TYPE -> Kind.Outgoing
             Calls.MISSED_TYPE -> Kind.Missed
@@ -68,7 +117,7 @@ class People(private val app: App) {
             else -> Kind.Incoming
         }
         val number = getString(1)?.takeIf { getInt(5) == Calls.PRESENTATION_ALLOWED && it.any(Char::isDigit) }
-        LoggedCall(getLong(0), number, kind, getLong(3), getLong(4))
+        LoggedCall(getLong(0), number, kind, getLong(3), getLong(4), getString(6)?.ifBlank { null })
     }
 
     private fun <T> read(uri: Uri, columns: Array<String>, order: String? = null, row: Cursor.() -> T): List<T> = try {
@@ -97,7 +146,9 @@ class People(private val app: App) {
         trySend(Unit)
         awaitClose { if (watching) app.contentResolver.unregisterContentObserver(observer) }
     }.conflate().map { if (allowed(permission)) load() else emptyList() }.flowOn(Dispatchers.IO)
-        .stateIn(app.scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
+
+    // Losing the phone app role restarts Nod, which forgets everything kept here.
+    private fun <T> Flow<T>.keep() = stateIn(app.scope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
 private fun spellings(number: String) = if (number.length == 10) listOf("+91$number", number, "0$number") else listOf(number)
@@ -117,13 +168,7 @@ private const val Keys = "22233344455566677778889999"
 fun Contact.matchesKeys(typed: String): Boolean {
     val digits = typed.filter { it.isDigit() }
     if (numbers.isEmpty() || digits.isEmpty() || typed.any { it in "*#,;" }) return false
-    val words = name.lowercase().split(' ').map { word -> word.map { if (it in 'a'..'z') Keys[it - 'a'] else it }.joinToString("") }
-    return words.indices.any { words.drop(it).joinToString("").startsWith(digits) } || matchesNumber(typed)
+    return keys.any { it.startsWith(digits) } || searchNumbers.any { digits in it }
 }
 
-fun Contact.matchesText(typed: String) = name.contains(typed.trim(), ignoreCase = true) || matchesNumber(typed)
-
-private fun Contact.matchesNumber(typed: String): Boolean {
-    val digits = typed.filter { it.isDigit() }
-    return digits.isNotEmpty() && numbers.any { number -> listOf(number.filter { it.isDigit() }, "0" + normalize(number)).any { digits in it } }
-}
+fun Contact.matchesText(typed: String) = matches(typed, name, searchNumbers)

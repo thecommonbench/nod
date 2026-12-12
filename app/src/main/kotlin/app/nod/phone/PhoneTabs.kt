@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
-import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -30,28 +29,31 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,23 +68,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nod.App
 import app.nod.Page
 import app.nod.R
-import app.nod.call.Verdict
 import app.nod.call.displayNumber
 import app.nod.call.look
 import app.nod.call.normalize
 import app.nod.home.HomeScreen
 import app.nod.home.dayName
-import app.nod.ui.Field
 import app.nod.ui.GroupTitle
 import app.nod.ui.Nod
 import app.nod.ui.PillButton
 import app.nod.ui.Symbol
 import app.nod.ui.Tone
-import java.time.Instant
-import java.time.ZoneId
 
 enum class Tab(@DrawableRes val icon: Int, @StringRes val label: Int) {
     Calls(R.drawable.ic_phone, R.string.tab_calls),
@@ -132,14 +131,24 @@ private fun Title(@StringRes text: Int, end: @Composable () -> Unit = {}) =
     }
 
 // Each row is its own list item so long lists stay smooth; the first and last ones round off the card.
-fun <T> LazyListScope.cardRows(rows: List<T>, key: (T) -> Any, row: @Composable (T) -> Unit) = itemsIndexed(rows, { _, it -> key(it) }) { i, it ->
-    val top = if (i == 0) 20.dp else 0.dp
-    val bottom = if (i == rows.lastIndex) 20.dp else 0.dp
-    Column(Modifier.padding(horizontal = 12.dp).background(Nod.colors.surface, RoundedCornerShape(top, top, bottom, bottom)).padding(start = 12.dp, end = 4.dp)) {
-        row(it)
-        if (i < rows.lastIndex) HorizontalDivider(Modifier.padding(end = 8.dp), color = Nod.colors.divider)
+fun <T> LazyListScope.cardRows(rows: List<T>, key: (T) -> Any, row: @Composable (T) -> Unit) = itemsIndexed(rows, { _, it -> key(it) }, { _, _ -> "row" }) { i, it ->
+    CardRow(first = i == 0, last = i == rows.lastIndex) { row(it) }
+}
+
+@Composable
+private fun CardRow(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
+    val top = if (first) 20.dp else 0.dp
+    val bottom = if (last) 20.dp else 0.dp
+    val shape = if (first || last) RoundedCornerShape(top, top, bottom, bottom) else RectangleShape
+    Column(Modifier.padding(horizontal = 12.dp).background(Nod.colors.surface, shape).padding(start = 12.dp, end = 4.dp)) {
+        content()
+        if (!last) HorizontalDivider(Modifier.padding(end = 8.dp), color = Nod.colors.divider)
     }
 }
+
+// A new search starts from its first match.
+@Composable
+private fun rememberResults(typed: String) = rememberLazyListState().also { LaunchedEffect(typed) { it.scrollToItem(0) } }
 
 @Composable
 private fun Note(@StringRes text: Int) = Text(stringResource(text), Modifier.fillMaxWidth().padding(24.dp), Nod.colors.secondary, textAlign = TextAlign.Center)
@@ -147,28 +156,42 @@ private fun Note(@StringRes text: Int) = Text(stringResource(text), Modifier.fil
 @Composable
 private fun Calls(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     val context = LocalContext.current
+    val query = rememberTextFieldState()
     Title(R.string.tab_calls)
     if (!context.may(READ_CALL_LOG)) return@Column NeedsAccess(R.string.calls_access) { context.startActivity(context.appSettings()) }
-    val log by app.people.log.collectAsState()
-    val contacts by app.people.contacts.collectAsState()
-    val checked by app.calls.all().collectAsState(null)
-    val calls = log ?: return@Column
+    SearchField(query)
+    val list by app.people.calls.collectAsStateWithLifecycle()
+    val calls = list ?: return@Column
     // Seeing this list is what the "missed call" notice was for, so a list hidden behind another app doesn't count.
-    LifecycleResumeEffect(calls) {
+    LifecycleResumeEffect(calls.rows.firstOrNull()?.id) {
         context.seenMissedCalls()
         onPauseOrDispose {}
     }
-    val people = remember(contacts) { contacts?.byNumber() } ?: return@Column
-    val verdicts = remember(checked) { checked.orEmpty().reversed().associate { it.number to it.verdict } }
-    val days = remember(calls) {
-        val day = { at: Long -> Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate() }
-        calls.inRows(day).groupBy { day(it[0].at) }.values.toList()
+    if (calls.rows.isEmpty()) return@Column Note(R.string.calls_none)
+    val typed = query.text.toString()
+    val scroll = rememberLazyListState()
+    if (typed.isBlank()) {
+        LaunchedEffect(scroll) {
+            snapshotFlow { scroll.layoutInfo.run { totalItemsCount - (visibleItemsInfo.lastOrNull()?.index ?: 0) } }.collect { if (it < 40) app.people.readMore() }
+        }
+        return@Column CallItems(calls.items, "", scroll, go)
     }
-    if (calls.isEmpty()) return@Column Note(R.string.calls_none)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        days.forEach { rows ->
-            item(rows[0][0].at) { GroupTitle(dayName(context, rows[0][0].at)) }
-            cardRows(rows, { it[0].id }) { row -> LoggedRow(row, people[row[0].number], verdicts[row[0].number], go) }
+    // Search covers the whole history, not just what has been scrolled to.
+    LaunchedEffect(Unit) { app.people.readAll() }
+    val found = remember(calls, typed) { calls.rows.filter { it.matches(typed) }.byDay() }
+    if (found.isEmpty()) return@Column Note(R.string.calls_unmatched)
+    CallItems(found, typed, rememberResults(typed), go)
+}
+
+@Composable
+private fun CallItems(items: List<CallItem>, typed: String, scroll: LazyListState, go: (Page) -> Unit) {
+    val context = LocalContext.current
+    LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(bottom = 24.dp)) {
+        items(items, { if (it is CallRow) it.id else "day ${(it as CallDay).at}" }, { it is CallRow }) {
+            when (it) {
+                is CallDay -> GroupTitle(dayName(context, it.at))
+                is CallRow -> CardRow(it.first, it.last) { LoggedRow(it, typed, go) }
+            }
         }
     }
 }
@@ -180,28 +203,19 @@ private fun Context.seenMissedCalls() {
 }
 
 @Composable
-private fun LoggedRow(row: List<LoggedCall>, contact: Contact?, verdict: Verdict?, go: (Page) -> Unit) {
+private fun LoggedRow(row: CallRow, typed: String, go: (Page) -> Unit) {
     val context = LocalContext.current
-    val call = row[0]
-    val number = call.number
-    val title = contact?.name ?: displayNumber(number)
-    val look = verdict?.look()?.takeIf { contact == null }
-    val tone = Nod.colors.tone(look?.tone ?: Tone.Neutral)
-    val line = buildAnnotatedString {
-        if (look != null) {
-            withStyle(SpanStyle(tone.text, fontWeight = FontWeight.SemiBold)) { append(stringResource(look.name)) }
-            append(" · ")
-        }
-        append(stringResource(call.kind.label))
-        append(" · " + DateUtils.formatDateTime(context, call.at, DateUtils.FORMAT_SHOW_TIME))
+    val look = row.verdict?.look()
+    val tone = look?.tone ?: Tone.Neutral
+    val line = if (look == null) AnnotatedString(row.detail) else buildAnnotatedString {
+        withStyle(SpanStyle(Nod.colors.tone(tone).text, fontWeight = FontWeight.SemiBold)) { append(stringResource(look.name)) }
+        append(" · ${row.detail}")
     }
-    val open = when {
-        contact != null -> Modifier.clickable(null, null, role = Role.Button) { go(Page.Person(contact.id)) }
-        number != null -> Modifier.clickable(null, null, role = Role.Button) { go(Page.Caller(number)) }
-        else -> Modifier
-    }
-    PhoneRow(if (row.size > 1) "$title (${row.size})" else title, line, call.dialString?.let { { context.call(it) } }, open) {
-        if (contact != null) Avatar(contact, 44.dp) else Symbol(look?.icon ?: call.kind.icon, look?.tone ?: Tone.Neutral, 44.dp)
+    val page = row.contact?.let { Page.Person(it.id) } ?: row.number?.let { Page.Caller(it) }
+    val open = if (page == null) Modifier else Modifier.clickable(null, null, role = Role.Button) { go(page) }
+    val title = marked(row.title, typed)
+    PhoneRow(if (row.count > 1) title + AnnotatedString(" (${row.count})") else title, line, row.dialString?.let { { context.call(it) } }, open) {
+        if (row.saved) Avatar(row.title, row.contact, 44.dp) else Symbol(look?.icon ?: row.kind.icon, tone, 44.dp)
     }
 }
 
@@ -224,36 +238,35 @@ val Kind.label get() = when (this) {
 @Composable
 private fun Contacts(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     val context = LocalContext.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val query = rememberTextFieldState()
     Title(R.string.tab_contacts) {
         SmallButton(R.drawable.ic_user_plus, stringResource(R.string.new_contact)) { context.startActivity(Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI)) }
     }
     if (!context.may(READ_CONTACTS)) return@Column NeedsAccess(R.string.contacts_access) { context.startActivity(context.appSettings()) }
-    val all by app.people.contacts.collectAsState()
+    SearchField(query)
+    val all by app.people.contacts.collectAsStateWithLifecycle()
     val contacts = all ?: return@Column
     if (contacts.isEmpty()) return@Column Note(R.string.contacts_none)
-    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).background(Nod.colors.surface, RoundedCornerShape(20.dp)).heightIn(min = 48.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Field(query, R.string.contacts_hint, Modifier.weight(1f)) { keyboard?.hide() }
-        if (query.text.isNotEmpty()) SmallButton(R.drawable.ic_x, stringResource(R.string.clear)) { query.clearText() }
-    }
     val typed = query.text.toString()
-    val found = if (typed.isBlank()) contacts else contacts.filter { it.matchesText(typed) }
-    if (found.isEmpty()) return@Column Note(R.string.contacts_unmatched)
+    if (typed.isNotBlank()) {
+        val found = remember(contacts, typed) { contacts.filter { it.matchesText(typed) } }
+        if (found.isEmpty()) return@Column Note(R.string.contacts_unmatched)
+        return@Column LazyColumn(Modifier.fillMaxSize(), rememberResults(typed), PaddingValues(bottom = 24.dp)) { cardRows(found, { it.id }) { ContactRow(it, typed, go) } }
+    }
+    val starred = remember(contacts) { contacts.filter { it.starred } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        val starred = if (typed.isBlank()) found.filter { it.starred } else emptyList()
         if (starred.isNotEmpty()) {
-            item("starred") { GroupTitle(stringResource(R.string.favourites)) }
-            cardRows(starred, { "starred ${it.id}" }) { ContactRow(it, go) }
-            item("all") { GroupTitle(stringResource(R.string.all_contacts)) }
+            item("starred", "title") { GroupTitle(stringResource(R.string.favourites)) }
+            cardRows(starred, { "starred ${it.id}" }) { ContactRow(it, "", go) }
+            item("all", "title") { GroupTitle(stringResource(R.string.all_contacts)) }
         }
-        cardRows(found, { it.id }) { ContactRow(it, go) }
+        cardRows(contacts, { it.id }) { ContactRow(it, "", go) }
     }
 }
 
 // With several numbers, the user picks one on the contact's own page.
 @Composable
-private fun ContactRow(contact: Contact, go: (Page) -> Unit) {
+private fun ContactRow(contact: Contact, typed: String, go: (Page) -> Unit) {
     val context = LocalContext.current
     val open = { go(Page.Person(contact.id)) }
     val line = if (contact.numbers.size == 1) displayNumber(normalize(contact.numbers[0])) else stringResource(R.string.numbers_saved, contact.numbers.size)
@@ -262,18 +275,18 @@ private fun ContactRow(contact: Contact, go: (Page) -> Unit) {
         1 -> ({ context.call(contact.numbers[0]) })
         else -> open
     }
-    PhoneRow(contact.name, AnnotatedString(line), call, Modifier.clickable(null, null, role = Role.Button, onClick = open)) { Avatar(contact, 44.dp) }
+    PhoneRow(marked(contact.name, typed), marked(line, typed), call, Modifier.clickable(null, null, role = Role.Button, onClick = open)) { Avatar(contact.name, contact, 44.dp) }
 }
 
 @Composable
 private fun Keypad(app: App, typed: String, onType: (String) -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
     val context = LocalContext.current
-    val contacts by app.people.contacts.collectAsState()
+    val contacts by app.people.contacts.collectAsStateWithLifecycle()
     val found = remember(contacts, typed) { contacts.orEmpty().filter { it.matchesKeys(typed) } }
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(vertical = 12.dp)) {
         cardRows(found, { it.id }) { contact ->
             val number = contact.numbers.find { normalize(typed) in normalize(it) } ?: contact.numbers.firstOrNull().orEmpty()
-            PhoneRow(contact.name, AnnotatedString(displayNumber(normalize(number))), { context.call(number) }) { Avatar(contact, 44.dp) }
+            PhoneRow(AnnotatedString(contact.name), AnnotatedString(displayNumber(normalize(number))), { context.call(number) }) { Avatar(contact.name, contact, 44.dp) }
         }
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {

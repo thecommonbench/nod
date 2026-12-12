@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nod.App
 import app.nod.R
 import app.nod.call.displayNumber
@@ -45,8 +46,10 @@ import app.nod.ui.TopBar
 @Composable
 fun PersonScreen(app: App, id: Long, onBack: () -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     val context = LocalContext.current
-    val contacts by app.people.contacts.collectAsState()
-    val log by app.people.log.collectAsState()
+    val contacts by app.people.contacts.collectAsStateWithLifecycle()
+    val log by app.people.log.collectAsStateWithLifecycle()
+    // Calls with one person can lie far back.
+    LaunchedEffect(Unit) { app.people.readAll() }
     TopBar(onBack) {
         SmallButton(R.drawable.ic_pencil_simple, stringResource(R.string.edit)) {
             context.startActivity(Intent(Intent.ACTION_EDIT, ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)).putExtra("finishActivityOnSaveCompleted", true))
@@ -57,7 +60,7 @@ fun PersonScreen(app: App, id: Long, onBack: () -> Unit) = Column(Modifier.fillM
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                Avatar(contact, 96.dp)
+                Avatar(contact.name, contact, 96.dp)
                 Text(contact.name, Modifier.semantics { heading() }, textAlign = TextAlign.Center, style = Nod.type.display)
             }
         }
