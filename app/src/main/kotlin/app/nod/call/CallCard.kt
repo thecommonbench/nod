@@ -60,6 +60,8 @@ fun CallCard(call: CallRecord, large: Boolean) {
                     Text(title(verdict, large), color = tone.text, style = if (large) Nod.type.display else Nod.type.title)
                     if (call.handling == Handling.Mute && !large) MutedPill()
                 }
+                // This size can cover the phone app's own number.
+                if (large) Text(displayNumber(call.number), fontWeight = FontWeight.SemiBold)
                 Text(detail(call), color = Nod.colors.secondary, style = if (large) Nod.type.body else Nod.type.caption)
             }
             NodFace(look.mood, if (large) 40.dp else 32.dp)

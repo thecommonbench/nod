@@ -25,6 +25,8 @@ class Prefs(context: Context) {
     private val file = context.getSharedPreferences("nod", Context.MODE_PRIVATE)
 
     var setupDone by saved(file.getBoolean("setupDone", false)) { putBoolean("setupDone", it) }
+    // While this moment is ahead, the user is waiting for a call and everything rings.
+    var ringUntil by saved(file.getLong("ringUntil", 0)) { putLong("ringUntil", it) }
     var theme by saved(enum(file.getString("theme", null)) ?: ThemeMode.Auto) { putString("theme", it.name) }
     var level by saved(enum(file.getString("level", null)) ?: Level.MuteScams) { putString("level", it.name) }
     var extras by saved(file.getStringSet("extras", null)?.mapNotNull { enum<Extra>(it) }?.toSet() ?: level.extras) { on ->

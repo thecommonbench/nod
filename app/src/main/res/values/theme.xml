@@ -5,4 +5,8 @@
     <style name="Theme.Nod" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
     </style>
+    <style name="Theme.Nod.Floating">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

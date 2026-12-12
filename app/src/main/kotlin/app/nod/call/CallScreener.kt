@@ -1,5 +1,6 @@
 package app.nod.call
 
+import android.os.Build
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import app.nod.App
@@ -20,6 +21,8 @@ class CallScreener : CallScreeningService() {
             if (call == null) return@launch
             if (call.handling != Handling.Block && call.verdict != Verdict.Safe) app.card.show(call)
             app.calls.add(call)
+            // Android 10 doesn't say when a call ends, so its notice can't wait for that.
+            if (call.handling == Handling.Block || (call.handling == Handling.Mute && Build.VERSION.SDK_INT < Build.VERSION_CODES.R)) app.notices.silenced(call)
         }
     }
 
@@ -28,11 +31,12 @@ class CallScreener : CallScreeningService() {
         val (verdict, handling) = decide(
             number = number,
             reported = number in app.reported,
-            tag = number?.let { app.calls.tagOf(it) },
+            tag = number?.let { app.calls.tagOf(it)?.tag },
             calledJustNow = lastCall != null && at - lastCall in 0..RepeatWindow,
             level = app.prefs.level,
             extras = app.prefs.extras,
             hour = LocalTime.now().hour,
+            expecting = at < app.prefs.ringUntil,
         )
         return CallRecord(number, at, verdict, handling, firstCall = lastCall == null)
     }

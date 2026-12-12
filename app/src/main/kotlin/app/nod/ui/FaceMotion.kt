@@ -28,11 +28,15 @@ internal fun track(millis: Long, period: Int, easing: Easing, vararg keys: Pair<
 }
 
 // Loops follow the shared clock so every face on screen moves in step; one-off moves follow the face's own age.
-internal fun poseAt(mood: Mood, clock: Long, age: Long) = when (mood) {
+internal fun poseAt(mood: Mood, clock: Long, age: Long, nods: Boolean = true) = when (mood) {
+    Mood.Calm if !nods -> Pose(
+        y = track((age - 900).coerceIn(0, 1199), 1200, EaseInOut, 0f to 0f, .35f to -2.4f, .7f to -2.4f, 1f to 0f),
+        eyesOpen = blink(clock),
+    )
     Mood.Calm -> Pose(
         y = track(clock, 9000, EaseInOut, 0f to 0f, .84f to 0f, .88f to 2f, .92f to -.5f, .95f to 1f, 1f to 0f),
         tilt = track(clock, 9000, EaseInOut, 0f to 0f, .84f to 0f, .88f to -3f, .92f to 0f, 1f to 0f),
-        eyesOpen = track(clock, 6000, Ease, 0f to 1f, .93f to 1f, .96f to .12f, 1f to 1f),
+        eyesOpen = blink(clock),
     )
     Mood.Suspicious -> Pose(
         x = track(clock, 3600, EaseInOut, 0f to 0f, .1f to 0f, .2f to -3.4f, .42f to -3.4f, .54f to 3.4f, .78f to 3.4f, .88f to 0f, 1f to 0f),
@@ -50,5 +54,7 @@ internal fun poseAt(mood: Mood, clock: Long, age: Long) = when (mood) {
         mouth = mouthDrawn(age, 600),
     )
 }
+
+private fun blink(clock: Long) = track(clock, 6000, Ease, 0f to 1f, .93f to 1f, .96f to .12f, 1f to 1f)
 
 private fun mouthDrawn(age: Long, duration: Int) = EaseOut.transform(((age - 300f) / duration).coerceIn(0f, 1f))

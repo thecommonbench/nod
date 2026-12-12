@@ -42,6 +42,18 @@ fun Modifier.rise(index: Int): Modifier {
     }
 }
 
+// Confirmations grow slightly into place.
+@Composable
+fun Modifier.pop(): Modifier {
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(shown) { shown.animateTo(1f, tween(380, easing = Settle)) }
+    return graphicsLayer {
+        alpha = shown.value
+        scaleX = .94f + .06f * shown.value
+        scaleY = scaleX
+    }
+}
+
 @Composable
 fun Modifier.shrinkOnPress(source: InteractionSource): Modifier {
     val pressed by source.collectIsPressedAsState()

@@ -25,7 +25,8 @@ class RulesTest {
         tag: Tag? = null,
         calledJustNow: Boolean = false,
         hour: Int = 12,
-    ) = decide(number, reported, tag, calledJustNow, level, extras, hour)
+        expecting: Boolean = false,
+    ) = decide(number, reported, tag, calledJustNow, level, extras, hour, expecting)
 
     @Test fun `one spelling per number`() {
         listOf("+91 87654 32109", "918765432109", "08765432109", "8765432109", "0091 8765432109").forEach { assertEquals(Mobile, normalize(it)) }
@@ -62,6 +63,11 @@ class RulesTest {
         assertEquals(Decision(Verdict.Urgent, Ring), check(Mobile, Level.MuteUnknowns, calledJustNow = true, hour = 3))
         assertEquals(Decision(Verdict.Suspicious, Ring), check(Abroad, calledJustNow = true))
         assertEquals(Decision(Verdict.Suspicious, Mute), check(Abroad, extras = emptySet(), calledJustNow = true))
+    }
+
+    @Test fun `waiting for a call lets all but blocked numbers ring`() {
+        listOf(Mobile, Abroad, Promo, null).forEach { assertEquals(Ring, check(it, Level.MuteUnknowns, hour = 3, expecting = true).handling) }
+        assertEquals(Block, check(Mobile, tag = Tag.Scam, expecting = true).handling)
     }
 
     @Test fun `tags beat every other rule`() {

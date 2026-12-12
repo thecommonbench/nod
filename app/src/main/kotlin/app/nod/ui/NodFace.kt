@@ -41,13 +41,13 @@ private fun path(svg: String) = PathParser().parsePathString(svg).toPath()
 
 // Equal poses don't redraw, so a resting face costs no drawing. The loop stops when the screen isn't visible.
 @Composable
-private fun animatedPose(mood: Mood): State<Pose> {
+private fun animatedPose(mood: Mood, nods: Boolean): State<Pose> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val pose = remember(mood) { mutableStateOf(if (ValueAnimator.areAnimatorsEnabled()) poseAt(mood, 0, 0) else Pose()) }
+    val pose = remember(mood) { mutableStateOf(if (ValueAnimator.areAnimatorsEnabled()) poseAt(mood, 0, 0, nods) else Pose()) }
     LaunchedEffect(pose, lifecycle) {
         val born = withInfiniteAnimationFrameMillis { it }
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (ValueAnimator.areAnimatorsEnabled()) withInfiniteAnimationFrameMillis { pose.value = poseAt(mood, it, it - born) }
+            while (ValueAnimator.areAnimatorsEnabled()) withInfiniteAnimationFrameMillis { pose.value = poseAt(mood, it, it - born, nods) }
             pose.value = Pose()
         }
     }
@@ -55,13 +55,14 @@ private fun animatedPose(mood: Mood): State<Pose> {
 }
 
 // Decorative: the text beside the face always says the same thing, so TalkBack skips it.
+// Without nods, a calm face glances up once and then only blinks.
 // Set onRaised when the face sits on a raised button, where its colours swap to stay visible.
 @Composable
-fun NodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, onRaised: Boolean = false) {
+fun NodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, onRaised: Boolean = false, nods: Boolean = true) {
     val colors = Nod.colors
     val face = if (onRaised) colors.onRaised else colors.raised
     val eyes = if (onRaised) colors.raised else colors.onRaised
-    val pose by animatedPose(mood)
+    val pose by animatedPose(mood, nods)
     Canvas(modifier.size(size)) {
         scale(this.size.width / Grid, Offset.Zero) {
             drawRoundRect(face, size = Size(Grid, Grid), cornerRadius = CornerRadius(10f))

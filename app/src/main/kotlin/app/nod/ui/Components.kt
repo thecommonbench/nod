@@ -75,25 +75,38 @@ fun Paragraph(text: String, modifier: Modifier = Modifier, align: TextAlign = Te
     Text(text, modifier, Nod.colors.secondary, textAlign = align, style = Nod.type.body.copy(lineHeight = 1.5.em))
 
 @Composable
-fun CallRow(@DrawableRes icon: Int, tone: Tone, number: String, verdict: String, detail: String, time: String? = null) {
+fun Symbol(@DrawableRes icon: Int, tone: Tone, size: Dp = 40.dp) {
     val colors = Nod.colors.tone(tone)
-    Row(
-        Modifier.padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
-        Arrangement.spacedBy(12.dp),
-        Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(40.dp).background(colors.tint, CircleShape), Alignment.Center) {
-            Icon(painterResource(icon), null, Modifier.size(19.dp), colors.icon)
+    Box(Modifier.size(size).background(colors.tint, CircleShape), Alignment.Center) {
+        Icon(painterResource(icon), null, Modifier.size(size * .48f), colors.icon)
+    }
+}
+
+@Composable
+fun CallRow(@DrawableRes icon: Int, tone: Tone, number: String, verdict: String, detail: String, symbol: Dp = 40.dp, end: @Composable () -> Unit = {}) = Row(
+    Modifier.padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    Symbol(icon, tone, symbol)
+    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+        Text(number, fontWeight = FontWeight.SemiBold)
+        val line = buildAnnotatedString {
+            withStyle(SpanStyle(Nod.colors.tone(tone).text, fontWeight = FontWeight.SemiBold)) { append(verdict) }
+            append(" · $detail")
         }
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(number, fontWeight = FontWeight.SemiBold)
-            val line = buildAnnotatedString {
-                withStyle(SpanStyle(colors.text, fontWeight = FontWeight.SemiBold)) { append(verdict) }
-                append(" · $detail")
-            }
-            Text(line, color = Nod.colors.secondary, style = Nod.type.small)
-        }
-        if (time != null) Text(time, color = Nod.colors.secondary, style = Nod.type.caption)
+        Text(line, color = Nod.colors.secondary, style = Nod.type.small)
+    }
+    end()
+}
+
+// Only the picture of a switch; the row around it handles the tap.
+@Composable
+fun SwitchLook(on: Boolean) {
+    val colors = Nod.colors
+    val track = Modifier.size(52.dp, 32.dp).background(if (on) colors.accent else colors.off, CircleShape)
+    Box(if (on) track.padding(4.dp) else track.border(2.dp, colors.ring, CircleShape).padding(8.dp), if (on) Alignment.CenterEnd else Alignment.CenterStart) {
+        Box(Modifier.size(if (on) 24.dp else 16.dp).background(if (on) colors.surface else colors.tone(Tone.Neutral).icon, CircleShape))
     }
 }
 

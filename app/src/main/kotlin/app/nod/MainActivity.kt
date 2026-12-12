@@ -43,7 +43,8 @@ private fun Root(app: App) {
         when {
             !app.prefs.setupDone -> Onboarding(app.prefs, onFinish = { app.prefs.setupDone = true })
             !allowed -> PermissionScreen(onDone = { allowed = true })
-            else -> HomeScreen(app.calls)
+            // Milestone 5 adds the Settings and "Is it a scam?" screens behind these.
+            else -> HomeScreen(app, onSettings = {}, onAsk = {})
         }
     }
 }

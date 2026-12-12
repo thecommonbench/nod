@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
@@ -22,7 +23,7 @@ data class CallRecord(
 )
 
 @Entity(tableName = "tags")
-data class TaggedNumber(@PrimaryKey val number: String, val tag: Tag)
+data class TaggedNumber(@PrimaryKey val number: String, val tag: Tag, val at: Long)
 
 @Dao
 interface CallStore {
@@ -32,8 +33,20 @@ interface CallStore {
     @Query("SELECT MAX(at) FROM calls WHERE number = :number")
     suspend fun lastCallAt(number: String): Long?
 
-    @Query("SELECT tag FROM tags WHERE number = :number")
-    suspend fun tagOf(number: String): Tag?
+    @Query("SELECT * FROM calls WHERE number = :number ORDER BY at DESC LIMIT 1")
+    suspend fun latest(number: String): CallRecord?
+
+    @Query("SELECT * FROM tags")
+    fun tags(): Flow<List<TaggedNumber>>
+
+    @Query("SELECT * FROM tags WHERE number = :number")
+    suspend fun tagOf(number: String): TaggedNumber?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun tag(tagged: TaggedNumber)
+
+    @Query("DELETE FROM tags WHERE number = :number")
+    suspend fun untag(number: String)
 
     @Insert
     suspend fun add(call: CallRecord)

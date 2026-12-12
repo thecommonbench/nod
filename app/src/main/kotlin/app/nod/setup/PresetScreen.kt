@@ -78,12 +78,19 @@ fun PresetScreen(prefs: Prefs, onBack: () -> Unit, onDone: () -> Unit) = Screen(
     }
 }
 
-private class LevelText(@DrawableRes val icon: Int, @StringRes val title: Int, @StringRes val text: Int, @StringRes val badge: Int?)
+@StringRes
+fun Level.title() = when (this) {
+    Level.Label -> R.string.level_label
+    Level.MuteScams -> R.string.level_scams
+    Level.MuteUnknowns -> R.string.level_unknowns
+}
+
+private class LevelText(@DrawableRes val icon: Int, @StringRes val text: Int, @StringRes val badge: Int?)
 
 private fun Level.text() = when (this) {
-    Level.Label -> LevelText(R.drawable.ic_eye_duotone, R.string.level_label, R.string.level_label_text, null)
-    Level.MuteScams -> LevelText(R.drawable.ic_shield_check_duotone, R.string.level_scams, R.string.level_scams_text, R.string.level_scams_badge)
-    Level.MuteUnknowns -> LevelText(R.drawable.ic_heart_duotone, R.string.level_unknowns, R.string.level_unknowns_text, R.string.level_unknowns_badge)
+    Level.Label -> LevelText(R.drawable.ic_eye_duotone, R.string.level_label_text, null)
+    Level.MuteScams -> LevelText(R.drawable.ic_shield_check_duotone, R.string.level_scams_text, R.string.level_scams_badge)
+    Level.MuteUnknowns -> LevelText(R.drawable.ic_heart_duotone, R.string.level_unknowns_text, R.string.level_unknowns_badge)
 }
 
 @Composable
@@ -103,7 +110,7 @@ private fun LevelCard(level: Level, on: Boolean, onPick: () -> Unit) {
         }
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(text.title), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(level.title()), fontWeight = FontWeight.SemiBold)
                 text.badge?.let {
                     Text(stringResource(it), Modifier.background(Nod.colors.fill, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp), style = Nod.type.caption, fontWeight = FontWeight.SemiBold)
                 }

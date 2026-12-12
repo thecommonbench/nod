@@ -1,10 +1,11 @@
 package app.nod.call
 
+import android.content.Context
 import android.telephony.PhoneNumberUtils
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import app.nod.R
 import app.nod.ui.Mood
 import app.nod.ui.Tone
@@ -23,8 +24,10 @@ fun Verdict.look() = when (this) {
 }
 
 @Composable
-fun displayNumber(number: String?) = when {
-    number == null -> stringResource(R.string.number_hidden)
+fun displayNumber(number: String?) = displayNumber(LocalContext.current, number)
+
+fun displayNumber(context: Context, number: String?): String = when {
+    number == null -> context.getString(R.string.number_hidden)
     number.startsWith("+") -> PhoneNumberUtils.formatNumber(number, "IN") ?: number
     number.length != 10 -> number
     number[0] in '6'..'9' -> "+91 ${number.take(5)} ${number.drop(5)}"

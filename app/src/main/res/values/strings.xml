@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Nod</string>
     <string name="back">Back</string>
     <string name="continue_">Continue</string>
@@ -93,7 +93,78 @@
     <string name="tip_verified">Safe to answer. Still, never share an OTP.</string>
     <string name="tip_unknown">Nothing known yet. You can tag it after the call.</string>
 
-    <string name="protection_on">Protection on</string>
+    <string name="after_question">Was this a scam?</string>
+    <string name="just_now">just now</string>
+    <string name="after_scam">Scam</string>
+    <string name="after_fine">It\'s fine</string>
+    <string name="after_more">Something else?</string>
+    <string name="after_private">Only the number and your tag are used. Never your contacts.</string>
+    <string name="after_blocked">Blocked. It won\'t ring again.</string>
+    <string name="after_tagged">Tagged as %1$s. It stays on this phone.</string>
+    <string name="after_safe">Got it. This one\'s safe.</string>
+    <string name="after_safe_text">It will ring normally from now on.</string>
+    <string name="undo">Undo</string>
+    <string name="tag_telemarketer">Telemarketer</string>
+    <string name="tag_loan">Loan agent</string>
+    <string name="tag_delivery">Delivery</string>
+    <string name="tagged_scam">scam</string>
+    <string name="tagged_telemarketer">telemarketer</string>
+    <string name="tagged_loan">loan agent</string>
+    <string name="tagged_delivery">delivery</string>
+
+    <string name="notice_channel">Muted and blocked calls</string>
+    <string name="notice_scam">Muted a likely scam</string>
+    <string name="notice_suspicious">Muted a suspicious call</string>
+    <string name="notice_unknown">Muted an unknown call</string>
+    <string name="notice_promotion">Muted a promotion call</string>
+    <string name="notice_blocked">Blocked a call</string>
+    <string name="notice_blocked_on">%1$s · you blocked it on %2$s</string>
+    <string name="notice_who">Who was that?</string>
+    <string name="notice_who_text">%1$s · tap to tag</string>
+    <string name="notice_genuine">It was genuine</string>
+    <string name="notice_block">Block</string>
+    <string name="notice_unblock">Unblock</string>
+    <string name="notice_call_back">Call back</string>
+    <string name="notice_not_spam">Not spam</string>
+    <string name="notice_more">More</string>
+
+    <string name="protection_on">Protection on · %1$s</string>
+    <string name="settings">Settings</string>
+    <string name="checked_title">Calls Nod checked</string>
+    <string name="days_7">7 days</string>
+    <string name="days_30">30 days</string>
+    <string name="all_quiet">All quiet so far</string>
+    <string name="all_quiet_text">Nod will label the next call from a number you haven\'t saved.</string>
+    <plurals name="risky_calls">
+        <item quantity="one">%1$d risky call caught</item>
+        <item quantity="other">%1$d risky calls caught</item>
+    </plurals>
+    <plurals name="likely_scams">
+        <item quantity="one">%1$d likely scam</item>
+        <item quantity="other">%1$d likely scams</item>
+    </plurals>
+    <string name="suspicious_count" tools:ignore="PluralsCandidate">%1$d suspicious</string>
+    <string name="and">%1$s and %2$s</string>
+    <plurals name="risky_detail">
+        <item quantity="one">%2$s, out of %1$d unknown call in the last %3$d days</item>
+        <item quantity="other">%2$s, out of %1$d unknown calls in the last %3$d days</item>
+    </plurals>
+    <plurals name="none_risky">
+        <item quantity="one">%1$d unknown call in the last %2$d days, and it wasn\'t risky</item>
+        <item quantity="other">%1$d unknown calls in the last %2$d days, none of them risky</item>
+    </plurals>
+    <string name="waiting_title">Waiting for an important call?</string>
+    <string name="waiting_text">Let unknown numbers ring for 2 hours, for a delivery or a new doctor.</string>
+    <string name="waiting_on_title">All calls are ringing</string>
+    <string name="waiting_on_text">Unknown numbers ring until %1$s, still with a label.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_scams">Scams</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="you_tagged">You tagged it: %1$s</string>
+    <string name="no_matches" tools:ignore="PluralsCandidate">No calls like this in the last %1$d days.</string>
+    <string name="see_sample">See a sample call</string>
+    <string name="ask_nod">Ask Nod</string>
     <string name="no_calls_title">No calls to show yet</string>
     <string name="no_calls_text">Calls from numbers you haven\'t saved will appear here, each with a label.</string>
 </resources>

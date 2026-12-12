@@ -35,7 +35,7 @@ class CardWindow(private val app: App) {
 
     // Deprecated for activities, but still the only way for an overlay to appear above the lock screen.
     @Suppress("DEPRECATION")
-    fun show(call: CallRecord) {
+    fun show(call: CallRecord, sample: Boolean = false) {
         hide()
         if (!Settings.canDrawOverlays(app)) return
         val owner = CardOwner()
@@ -47,11 +47,11 @@ class CardWindow(private val app: App) {
         val flags = LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_SHOW_WHEN_LOCKED
         val params = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, LayoutParams.TYPE_APPLICATION_OVERLAY, flags, PixelFormat.TRANSLUCENT)
         params.gravity = Gravity.TOP
-        params.y = top()
+        params.y = if (sample) 0 else top()
         windows.addView(view, params)
         shown = view to owner
         watch = app.scope.launch {
-            withTimeoutOrNull(60_000) { ringingOver() }
+            withTimeoutOrNull(if (sample) 6_000 else 60_000) { ringingOver() }
             hide()
         }
     }
@@ -72,7 +72,7 @@ class CardWindow(private val app: App) {
     }
 
     // Reading the call state needs a phone permission, but the audio mode is open to all: it changes when a call is answered or stops ringing.
-    // A muted call that is declined changes nothing here; PostCallActivity covers that.
+    // A muted call that is declined changes nothing here; AfterCallActivity covers that.
     private suspend fun ringingOver() {
         var last = audio.mode
         while (true) {

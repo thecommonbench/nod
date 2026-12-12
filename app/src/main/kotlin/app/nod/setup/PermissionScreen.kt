@@ -49,6 +49,7 @@ import app.nod.ui.NodFace
 import app.nod.ui.Paragraph
 import app.nod.ui.RadioDot
 import app.nod.ui.Screen
+import app.nod.ui.SwitchLook
 import app.nod.ui.Tone
 import app.nod.ui.rise
 import app.nod.ui.softShadow
@@ -153,7 +154,7 @@ private fun SystemPreview(step: Permission, @StringRes hint: Int) = Column(
                 Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold)
                 Text(stringResource(step.row), color = Nod.colors.secondary, style = Nod.type.caption)
             }
-            if (step == Permission.CheckCalls) RadioDot(true) else SwitchOn()
+            if (step == Permission.CheckCalls) RadioDot(true) else Box(Modifier.border(4.dp, Nod.colors.off, CircleShape).padding(4.dp)) { SwitchLook(true) }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -161,9 +162,3 @@ private fun SystemPreview(step: Permission, @StringRes hint: Int) = Column(
         Text(stringResource(hint), style = Nod.type.caption)
     }
 }
-
-@Composable
-private fun SwitchOn() = Box(
-    Modifier.border(4.dp, Nod.colors.off, CircleShape).padding(4.dp).size(52.dp, 32.dp).background(Nod.colors.accent, CircleShape).padding(4.dp),
-    Alignment.CenterEnd,
-) { Box(Modifier.size(24.dp).background(Nod.colors.surface, CircleShape)) }
