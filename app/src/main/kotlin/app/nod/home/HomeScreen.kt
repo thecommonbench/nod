@@ -142,7 +142,7 @@ private fun Header(prefs: Prefs, onSearch: () -> Unit, onSettings: () -> Unit) =
 ) {
     Column(Modifier.weight(1f)) {
         // The logo has room at its sides for the letters to move, so it is pulled back into line with the text.
-        NodLogo(36.dp, Modifier.offset(x = (-8).dp).semantics { heading() })
+        NodLogo(54.dp, Modifier.offset(x = (-12).dp).semantics { heading() })
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
             val on = Nod.colors.tone(Tone.Verified)
             val (halo, dot) = if (prefs.paused) Nod.colors.off to Nod.colors.ring else on.tint to on.icon
