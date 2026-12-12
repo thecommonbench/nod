@@ -1,31 +1,46 @@
 package app.nod.setup
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import app.nod.Language
+import app.nod.Prefs
 import app.nod.R
+import app.nod.language
 import app.nod.ui.CallRow
 import app.nod.ui.CheckSheet
 import app.nod.ui.Mood
@@ -41,11 +56,17 @@ import app.nod.ui.softShadow
 val PrivacyPoints = listOf(R.string.privacy_local, R.string.privacy_access, R.string.privacy_tracking, R.string.privacy_open)
 
 @Composable
-fun WelcomeScreen(onStart: () -> Unit) {
+fun WelcomeScreen(prefs: Prefs, onStart: () -> Unit) {
     var privacy by rememberSaveable { mutableStateOf(false) }
     if (privacy) CheckSheet(stringResource(R.string.privacy_title), PrivacyPoints) { privacy = false }
     Screen(
-        header = { Wordmark(Modifier.rise(0).padding(start = 20.dp, top = 8.dp)) },
+        header = {
+            Row(Modifier.rise(0).padding(start = 20.dp, top = 8.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Wordmark(Modifier)
+                Spacer(Modifier.weight(1f))
+                LanguageButton(prefs)
+            }
+        },
         footer = {
             NodButton(stringResource(R.string.get_started), onStart)
             NodButton(stringResource(R.string.privacy_title), { privacy = true }, quiet = true)
@@ -66,6 +87,25 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Text(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, style = Nod.type.display)
             Paragraph(stringResource(R.string.welcome_text))
         }
+    }
+}
+
+// Names the language it switches to, so people who read that one can find it.
+@Composable
+private fun LanguageButton(prefs: Prefs) {
+    val activity = LocalActivity.current
+    val other = if (LocalContext.current.language == Language.Tamil) Language.English else Language.Tamil
+    val label = stringResource(R.string.change_language)
+    Row(
+        Modifier.minimumInteractiveComponentSize().background(Nod.colors.fill, CircleShape).clickable(null, null, onClickLabel = label, role = Role.Button) {
+            prefs.language = other
+            activity?.recreate()
+        }.heightIn(min = 36.dp).padding(horizontal = 14.dp),
+        Arrangement.spacedBy(6.dp),
+        Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_translate), null, Modifier.size(16.dp))
+        Text(stringResource(other.label), style = Nod.type.small, fontWeight = FontWeight.SemiBold)
     }
 }
 

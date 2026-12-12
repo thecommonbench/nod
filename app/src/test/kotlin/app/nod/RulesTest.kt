@@ -27,7 +27,7 @@ class RulesTest {
         calledJustNow: Boolean = false,
         night: Boolean = false,
         expecting: Boolean = false,
-    ) = decide(number, reported, tag, calledJustNow, level, extras, night, expecting)
+    ) = decide(number, reported, tag, calledJustNow, level, extras, night, expecting, listOf("1600", "1601"), listOf("140"))
 
     @Test fun `one spelling per number`() {
         listOf("+91 87654 32109", "918765432109", "08765432109", "8765432109", "0091 8765432109").forEach { assertEquals(Mobile, normalize(it)) }
@@ -81,6 +81,11 @@ class RulesTest {
         assertEquals(Decision(Verdict.Blocked, Block), check(Mobile, tag = Tag.LoanAgent, calledJustNow = true))
         assertEquals(Decision(Verdict.Safe, Ring), check(Abroad, Level.MuteUnknowns, tag = Tag.Fine, night = true))
         assertEquals(Decision(Verdict.Safe, Ring), check(Mobile, Level.MuteUnknowns, tag = Tag.Delivery))
+    }
+
+    @Test fun `protected series are never called scams`() {
+        assertEquals(Decision(Verdict.Verified, Ring), check(Bank, reported = true))
+        assertEquals(Verdict.Promotion, check(Promo, reported = true).verdict)
     }
 
     @Test fun `series need the full ten digits`() {

@@ -1,5 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Nod</string>
+    <!-- The code of the language this file is in, so the code can tell which one is showing. -->
+    <string name="language">en</string>
+    <string name="english" translatable="false">English</string>
+    <string name="tamil" translatable="false">தமிழ்</string>
+    <string name="change_language">Change language</string>
     <string name="back">Back</string>
     <string name="continue_">Continue</string>
     <string name="open_settings">Open settings</string>
@@ -18,12 +23,12 @@
     <string name="number_hidden">Number hidden</string>
 
     <string name="welcome_title">Know who\'s calling, before you pick up.</string>
-    <string name="welcome_text">Nod checks numbers you haven\'t saved and labels scams right on your call screen. No ads. Nothing uploaded.</string>
+    <string name="welcome_text">Nod checks numbers you haven\'t saved and labels scams right on your call screen. No ads. Your calls stay on this phone.</string>
     <string name="get_started">Get started</string>
     <string name="sample_verified">Bank or government</string>
 
     <string name="privacy_title">How Nod keeps your data private</string>
-    <string name="privacy_local">Everything stays on this phone.</string>
+    <string name="privacy_local">Your calls and history never leave this phone.</string>
     <string name="privacy_access">Nod never reads your contacts, messages or call audio.</string>
     <string name="privacy_tracking">No account, no ads, no tracking.</string>
     <string name="privacy_open">The code is open, so anyone can check.</string>
@@ -35,8 +40,10 @@
     <string name="check_task">Check calls before they ring</string>
     <string name="check_screen">Default caller ID &amp; spam app</string>
     <string name="check_row">Set as default</string>
-    <string name="check_hint">Choose Nod, then tap Set as default</string>
-    <string name="check_hint_settings">Tap Caller ID &amp; spam app, then choose Nod</string>
+    <string name="check_list">Caller ID &amp; spam app</string>
+    <!-- What these hints name comes in the phone's language, as Android shows it. -->
+    <string name="check_hint">Choose Nod, then tap %1$s</string>
+    <string name="check_hint_settings">Tap %1$s, then choose Nod</string>
     <string name="check_title">Let Nod check calls before they ring</string>
     <string name="check_reason">Nod sees only the phone number, never your contacts or what you say.</string>
 
@@ -50,7 +57,8 @@
     <string name="notify_task">Tell you about muted calls</string>
     <string name="notify_screen">Notifications</string>
     <string name="notify_row">Allow notifications</string>
-    <string name="notify_hint">Tap Allow</string>
+    <string name="notify_allow">Allow</string>
+    <string name="notify_hint">Tap %1$s</string>
     <string name="notify_title">Let Nod tell you about muted calls</string>
     <string name="notify_reason">When Nod mutes or blocks a call, you get a short notice, so you can still call back.</string>
 
@@ -101,6 +109,7 @@
     <string name="after_private">Only the number and your tag are used. Never your contacts.</string>
     <string name="after_blocked">Blocked. It won\'t ring again.</string>
     <string name="after_tagged">Tagged as %1$s. It stays on this phone.</string>
+    <string name="after_tagged_shared">Tagged as %1$s. Thanks for helping others.</string>
     <string name="after_safe">Got it. This one\'s safe.</string>
     <string name="after_safe_text">It will ring normally from now on.</string>
     <string name="undo">Undo</string>
@@ -223,6 +232,7 @@
     <string name="protection">Protection</string>
     <string name="protection_level">Protection level</string>
     <string name="short_label">Label</string>
+    <string name="short_scams">Mute scams</string>
     <string name="short_unknowns">Mute unknowns</string>
     <string name="about_label">Every call rings. Nod only shows who\'s calling.</string>
     <string name="about_scams">Likely scams and suspicious calls ring silently. Everything else rings.</string>
@@ -248,81 +258,10 @@
     <string name="theme_auto">Auto</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="language_title">Language</string>
+    <string name="share_title">Help others spot scams</string>
+    <string name="share_text">Sends only the numbers you tag, the tag and a random ID. Never your contacts or calls. Turn it off to delete what you sent.</string>
     <string name="about_title">About Nod</string>
     <string name="about_version">Open source · version %1$s</string>
     <string name="about_credits">Made with the Anek typeface and Phosphor icons.</string>
-
-    <!-- Each guide: phrase, who, summary, what never happens, giveaway, what to do, story, red flags, Ask Nod's verdict, why. -->
-    <string-array name="guide_arrest">
-        <item>“You\'re under digital arrest”</item>
-        <item>Fake police or CBI</item>
-        <item>Someone posing as police or CBI says you\'re linked to a crime and must pay to clear your name.</item>
-        <item>Police never arrest anyone over a phone or video call.</item>
-        <item>The giveaway: they rush you and tell you to keep it secret.</item>
-        <item>Hang up. Then call your local police station yourself.</item>
-        <item>A ‘courier’ says a parcel in your name has drugs. You\'re passed to an ‘officer’ on video, sometimes in uniform, who shows fake warrants. You\'re told to stay on camera for hours and move money to a ‘safe RBI account’.</item>
-        <item>“Don\'t tell your family.” · “Stay on video.” · “Transfer now or be arrested today.” · Any request for OTP, screen share or money.</item>
-        <item>Almost certainly a scam</item>
-        <item>Police and CBI never arrest or question anyone over a call, and never ask for money.</item>
-    </string-array>
-    <string-array name="guide_otp">
-        <item>“Share the OTP to update your KYC”</item>
-        <item>Fake bank staff</item>
-        <item>Someone posing as your bank says your account will be blocked unless you share a code or update your KYC.</item>
-        <item>Your bank never asks for an OTP, PIN or CVV on a call.</item>
-        <item>The giveaway: your account is ‘about to be blocked’.</item>
-        <item>Hang up. Call the number printed on your card.</item>
-        <item>They know your name and bank, and sound polite. They say your KYC has expired, then ask for an OTP or send a link to an app that shows them your screen. With either one they can take your money.</item>
-        <item>“Your account will be blocked today.” · “Read me the code you just got.” · “Install this app so I can help.” · A link sent by SMS or WhatsApp.</item>
-        <item>Scam. Never share it</item>
-        <item>No real bank or company asks for your OTP on a call. Whoever asks is trying to take your money.</item>
-    </string-array>
-    <string-array name="guide_parcel">
-        <item>“Your parcel is stuck in customs”</item>
-        <item>Fake courier</item>
-        <item>Someone posing as a courier says your parcel is held up and you must pay a fee to release it.</item>
-        <item>Customs never call you to ask for a payment.</item>
-        <item>The giveaway: you weren\'t expecting a parcel.</item>
-        <item>Hang up. Check your order in the app or site you bought from.</item>
-        <item>They name a well-known courier and ask for a small fee through a link or a personal UPI ID. The link can steal your card details. Sometimes the call turns into a fake police call about drugs in the parcel.</item>
-        <item>“Pay now or it will be returned.” · A payment link in an SMS. · A personal UPI ID. · “I\'ll connect you to the police.”</item>
-        <item>Very likely a scam</item>
-        <item>Customs never call you to pay a fee. Couriers don\'t ask for money on the phone.</item>
-    </string-array>
-    <string-array name="guide_sim">
-        <item>“Your SIM will be cut in 2 hours”</item>
-        <item>Fake TRAI or telecom</item>
-        <item>Someone posing as TRAI or your phone company says your number will be disconnected.</item>
-        <item>TRAI never calls people to disconnect their number.</item>
-        <item>The giveaway: a recording asks you to press 9.</item>
-        <item>Hang up. If you\'re worried, contact your phone company yourself.</item>
-        <item>A recorded voice says your number was used for illegal messages. Pressing 9 connects you to an ‘officer’, who asks for your Aadhaar details or passes you to fake police who ask for money.</item>
-        <item>“Press 9 to speak to an officer.” · “A case is filed on your number.” · Any request for Aadhaar, OTP or money.</item>
-        <item>Almost certainly a scam</item>
-        <item>TRAI never calls to cut off your SIM. Your phone company won\'t threaten you over a call.</item>
-    </string-array>
-    <string-array name="guide_loan">
-        <item>“Pay now or we\'ll call your contacts”</item>
-        <item>Loan app recovery</item>
-        <item>A loan app or its agent threatens to shame you in front of your family and friends unless you pay.</item>
-        <item>No lender may threaten you or call your contacts to shame you.</item>
-        <item>The giveaway: the amount keeps growing, even after you pay.</item>
-        <item>Don\'t pay out of fear. Save the messages and report them.</item>
-        <item>An app offers a quick loan and copies your contacts and photos. Days later the calls begin: abuse, threats and edited photos sent to people you know. Some people are threatened over loans they never took.</item>
-        <item>“Pay in one hour.” · Abuse or threats. · Edited photos. · Payment to a personal UPI ID.</item>
-        <item>Very likely a scam</item>
-        <item>Real lenders can\'t threaten you or call your contacts. Paying usually brings more demands.</item>
-    </string-array>
-    <string-array name="guide_abroad">
-        <item>One ring from a foreign number</item>
-        <item>Missed call from abroad</item>
-        <item>Your phone rings once from a country you don\'t know, hoping you\'ll call back.</item>
-        <item>You don\'t owe an unknown number a call back.</item>
-        <item>The giveaway: it stops before you can answer.</item>
-        <item>Don\'t call back. Block the number.</item>
-        <item>The phone rings once and stops, often at night. If you call back, you may reach a costly line that keeps you waiting while your balance runs out.</item>
-        <item>One short ring. · Several missed calls from different countries. · A recorded voice asking you to hold.</item>
-        <item>Don\'t call back</item>
-        <item>Missed calls from unknown foreign numbers are often bait. Calling back can cost you money.</item>
-    </string-array>
 </resources>

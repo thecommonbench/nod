@@ -13,7 +13,15 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        // Without these, Nod never goes online: it uses the content it ships with and has no scam list.
+        buildConfigField("String", "SERVER", "\"${providers.gradleProperty("nod.server").getOrElse("")}\"")
+        buildConfigField("String", "SERVER_KEY", "\"${providers.gradleProperty("nod.key").getOrElse("")}\"")
     }
+    // Play would otherwise leave Tamil out on phones set to another language, and Nod can switch by itself.
+    bundle { language { enableSplit = false } }
+    buildFeatures { buildConfig = true }
+    // The same file the server sends out, so both start from one source.
+    sourceSets["main"].assets.directories.add("../content")
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -31,4 +39,6 @@ dependencies {
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
+    // Android provides this at run time, but plain unit tests only get empty stubs.
+    testImplementation(libs.json)
 }

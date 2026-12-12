@@ -84,7 +84,7 @@ private fun Gallery(prefs: Prefs) = Column(
     Card {
         Text("Display 28 ₹ Nod", style = Nod.type.display)
         Text("Title 22 அழைப்பு", style = Nod.type.title)
-        Text("Body 16 कॉल semibold", fontWeight = FontWeight.SemiBold)
+        Text("Body 16 அழைப்பு semibold", fontWeight = FontWeight.SemiBold)
         Text("Body 16 regular")
         Text("Small 14 secondary", color = Nod.colors.secondary, style = Nod.type.small)
         Text("Caption 13", color = Nod.colors.secondary, style = Nod.type.caption)

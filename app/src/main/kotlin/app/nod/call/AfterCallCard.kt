@@ -65,7 +65,7 @@ fun Tag.inSentence() = when (this) {
 
 // Tapping outside or going back skips the question. Once tagged, it just closes.
 @Composable
-fun AfterCallCard(call: CallRecord, number: String, fromNotice: Boolean, onTag: (Tag?) -> Unit, onSkip: () -> Unit, onDone: () -> Unit) {
+fun AfterCallCard(call: CallRecord, number: String, sharing: Boolean, fromNotice: Boolean, onTag: (Tag?) -> Unit, onSkip: () -> Unit, onDone: () -> Unit) {
     var picked by rememberSaveable { mutableStateOf<Tag?>(null) }
     var more by rememberSaveable { mutableStateOf(fromNotice) }
     val pick = { tag: Tag? ->
@@ -88,7 +88,7 @@ fun AfterCallCard(call: CallRecord, number: String, fromNotice: Boolean, onTag: 
                 val time = if (fromNotice) DateUtils.formatDateTime(LocalContext.current, call.at, DateUtils.FORMAT_SHOW_TIME) else stringResource(R.string.just_now)
                 Question(call, number, time, more, onMore = { more = true }, pick)
             } else {
-                Result(tag, onUndo = { pick(null) }, onDone)
+                Result(tag, sharing, onUndo = { pick(null) }, onDone)
             }
             Text(stringResource(R.string.after_private), color = Nod.colors.secondary, textAlign = TextAlign.Center, style = Nod.type.caption)
         }
@@ -128,13 +128,13 @@ private fun Question(call: CallRecord, number: String, time: String, more: Boole
 }
 
 @Composable
-private fun Result(tag: Tag, onUndo: () -> Unit, onDone: () -> Unit) {
+private fun Result(tag: Tag, sharing: Boolean, onUndo: () -> Unit, onDone: () -> Unit) {
     val safe = !tag.blocks
     Row(Modifier.pop(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         NodFace(if (safe) Mood.Calm else Mood.Happy, 44.dp)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(stringResource(if (safe) R.string.after_safe else R.string.after_blocked), fontWeight = FontWeight.SemiBold)
-            val detail = if (safe) stringResource(R.string.after_safe_text) else stringResource(R.string.after_tagged, stringResource(tag.inSentence()))
+            val detail = if (safe) stringResource(R.string.after_safe_text) else stringResource(if (sharing) R.string.after_tagged_shared else R.string.after_tagged, stringResource(tag.inSentence()))
             Text(detail, color = Nod.colors.secondary, style = Nod.type.small)
         }
     }

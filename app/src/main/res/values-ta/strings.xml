@@ -1,0 +1,262 @@
+<resources>
+    <string name="language">ta</string>
+    <string name="change_language">மொழியை மாற்று</string>
+    <string name="back">பின்செல்</string>
+    <string name="continue_">தொடர்க</string>
+    <string name="open_settings">அமைப்புகளைத் திற</string>
+    <string name="done">முடிந்தது</string>
+
+    <string name="likely_scam">மோசடியாக இருக்கலாம்</string>
+    <string name="suspicious">சந்தேகத்திற்குரியது</string>
+    <string name="verified_line">சரிபார்க்கப்பட்ட எண்</string>
+    <string name="international_number">வெளிநாட்டு எண்</string>
+    <string name="promotion">விளம்பரம்</string>
+    <string name="unknown">தெரியாதவர்</string>
+    <string name="may_be_urgent">அவசரமாக இருக்கலாம்</string>
+    <string name="safe">பாதுகாப்பானது</string>
+    <string name="blocked">பிளாக் செய்தது</string>
+    <string name="muted">ஒலிக்கவில்லை</string>
+    <string name="number_hidden">எண் மறைக்கப்பட்டது</string>
+
+    <string name="welcome_title">அழைப்பை எடுக்கும் முன்பே, யார் என்று தெரிந்துகொள்ளுங்கள்.</string>
+    <string name="welcome_text">நீங்கள் சேமிக்காத எண்களை Nod சரிபார்த்து, மோசடி அழைப்புகளை அழைப்புத் திரையிலேயே காட்டும். விளம்பரங்கள் இல்லை. உங்கள் அழைப்புகள் இந்த போனிலேயே இருக்கும்.</string>
+    <string name="get_started">தொடங்குங்கள்</string>
+    <string name="sample_verified">வங்கி அல்லது அரசு</string>
+
+    <string name="privacy_title">உங்கள் தகவல்களை Nod எப்படிப் பாதுகாக்கிறது</string>
+    <string name="privacy_local">உங்கள் அழைப்புகளும் அழைப்பு வரலாறும் இந்த போனை விட்டு வெளியே போகாது.</string>
+    <string name="privacy_access">உங்கள் தொடர்புகளையோ மெசேஜ்களையோ அழைப்பின் ஒலியையோ Nod ஒருபோதும் அணுகாது.</string>
+    <string name="privacy_tracking">கணக்கு தேவையில்லை, விளம்பரங்கள் இல்லை, கண்காணிப்பு இல்லை.</string>
+    <string name="privacy_open">இதன் நிரல் வெளிப்படையானது, யார் வேண்டுமானாலும் சரிபார்க்கலாம்.</string>
+
+    <string name="setup_step">அமைப்பு: 3-இல் படி %1$d</string>
+    <string name="permission_preview">அடுத்த திரையில் Android இதைக் காட்டும்</string>
+    <string name="hint_turn_on">இதை ஆன் செய்து, Nod-க்குத் திரும்ப பின்செல் அழுத்துங்கள்</string>
+
+    <string name="check_task">ஒலிக்கும் முன் அழைப்புகளைச் சரிபார்க்க</string>
+    <string name="check_screen">இயல்புநிலை அழைப்பாளர் ஐடி &amp; ஸ்பேம் ஆப்ஸ்</string>
+    <string name="check_row">இயல்புநிலையாக அமை</string>
+    <string name="check_list">அழைப்பாளர் ஐடி &amp; ஸ்பேம் ஆப்ஸ்</string>
+    <string name="check_hint">Nod-ஐத் தேர்ந்தெடுத்து, “%1$s” என்பதைத் தட்டுங்கள்</string>
+    <string name="check_hint_settings">“%1$s” என்பதைத் தட்டி, Nod-ஐத் தேர்ந்தெடுங்கள்</string>
+    <string name="check_title">அழைப்புகள் ஒலிக்கும் முன் Nod சரிபார்க்க அனுமதியுங்கள்</string>
+    <string name="check_reason">Nod பார்ப்பது தொலைபேசி எண்ணை மட்டுமே. உங்கள் தொடர்புகளையோ நீங்கள் பேசுவதையோ அல்ல.</string>
+
+    <string name="labels_task">அழைப்புத் திரையில் விவரம் காட்ட</string>
+    <string name="labels_screen">பிற ஆப்ஸின் மேல் காட்டு</string>
+    <string name="labels_row">பிற ஆப்ஸின் மேல் காட்ட அனுமதி</string>
+    <string name="labels_hint">Nod-ஐக் கண்டுபிடித்து ஆன் செய்து, பின்செல் அழுத்துங்கள்</string>
+    <string name="labels_title">அழைப்புத் திரையில் Nod விவரம் காட்ட அனுமதியுங்கள்</string>
+    <string name="labels_reason">உங்கள் போன் ஆப் வழக்கம்போல ஒலிக்கும். Nod அதன் மேல் ஒரு சிறிய அட்டையை மட்டும் காட்டும்.</string>
+
+    <string name="notify_task">ஒலிக்காத அழைப்புகளை உங்களுக்குச் சொல்ல</string>
+    <string name="notify_screen">அறிவிப்புகள்</string>
+    <string name="notify_row">அறிவிப்புகளை அனுமதி</string>
+    <string name="notify_allow">அனுமதி</string>
+    <string name="notify_hint">“%1$s” என்பதைத் தட்டுங்கள்</string>
+    <string name="notify_title">ஒலிக்காத அழைப்புகளைப் பற்றி Nod சொல்ல அனுமதியுங்கள்</string>
+    <string name="notify_reason">Nod ஒரு அழைப்பை ஒலிக்க விடாதபோதோ பிளாக் செய்யும்போதோ சிறிய அறிவிப்பு வரும். தேவைப்பட்டால் நீங்கள் திரும்ப அழைக்கலாம்.</string>
+
+    <string name="preset_title">அழைப்புகளை Nod எப்படிக் கையாள வேண்டும்?</string>
+    <string name="preset_text">ஒன்றைத் தேர்ந்தெடுங்கள். அமைப்புகளில் எப்போது வேண்டுமானாலும் மாற்றலாம்.</string>
+    <string name="level_label">விவரம் மட்டும் காட்டு</string>
+    <string name="level_label_text">எல்லா அழைப்புகளும் ஒலிக்கும், விவரத்துடன்.</string>
+    <string name="level_scams">மோசடிகள் ஒலிக்காது</string>
+    <string name="level_scams_text">மோசடி, சந்தேக அழைப்புகள் ஒலிக்காமல் வரும். மற்றவை ஒலிக்கும்.</string>
+    <string name="level_scams_badge">பெரும்பாலானோர்</string>
+    <string name="level_unknowns">தெரியாதவை ஒலிக்காது</string>
+    <string name="level_unknowns_text">சேமித்த எண்களும் சரிபார்க்கப்பட்ட எண்களும் மட்டும் ஒலிக்கும். பெரிய எழுத்து, அமைதியான இரவு.</string>
+    <string name="level_unknowns_badge">பெரியவர்களுக்கு</string>
+    <string name="extras">கூடுதல்</string>
+    <string name="extras_hint">· நிரப்பியவை ஆனில் உள்ளன, மாற்றத் தட்டுங்கள்</string>
+    <string name="extra_twice">இருமுறை அழைத்தால் ஒலிக்கும்</string>
+    <string name="extra_abroad">வெளிநாட்டு அழைப்புகள் ஒலிக்கும்</string>
+    <string name="extra_nights">அமைதியான இரவு</string>
+    <string name="extra_promo">விளம்பரங்கள் (140) ஒலிக்காது</string>
+    <string name="extra_big">பெரிய எழுத்து</string>
+
+    <string name="ready_title">நீங்கள் பாதுகாப்பாக இருக்கிறீர்கள்</string>
+    <string name="ready_text">இனி, நீங்கள் சேமிக்காத எண்களிலிருந்து வரும் அழைப்புகள் இதுபோன்ற அட்டையைக் காட்டும்.</string>
+
+    <string name="card_unknown">தெரியாத அழைப்பாளர்</string>
+    <string name="card_urgent">3 நிமிடத்தில் இருமுறை</string>
+    <string name="card_dont_answer">எடுக்காதீர்கள்</string>
+    <string name="detail_reported">புகார் செய்யப்பட்ட எண்</string>
+    <string name="detail_verified">பதிவு செய்யப்பட்ட %1$s எண்</string>
+    <string name="detail_promotion">பதிவு செய்யப்பட்ட விளம்பர அழைப்பு</string>
+    <string name="detail_first_call">சேமிக்காத எண் · முதல் அழைப்பு</string>
+    <string name="detail_called_before">சேமிக்காத எண் · முன்பு அழைத்துள்ளார்</string>
+    <string name="detail_urgent">அவசரமாக இருக்கலாம், அதனால் Nod ஒலிக்க விட்டது</string>
+    <string name="detail_blocked">இந்த எண்ணை நீங்கள் பிளாக் செய்தீர்கள்</string>
+    <string name="detail_safe">பாதுகாப்பானது என்று குறித்தீர்கள்</string>
+    <string name="short_first_call">முதல் அழைப்பு</string>
+    <string name="short_called_before">முன்பு அழைத்துள்ளார்</string>
+    <string name="tip_scam">போலீஸ் போனில் யாரையும் கைது செய்வதில்லை.</string>
+    <string name="tip_abroad">போலீஸும் TRAI-யும் வெளிநாட்டிலிருந்து அழைப்பதில்லை.</string>
+    <string name="tip_verified">எடுக்கலாம். ஆனாலும் OTP-ஐ ஒருபோதும் சொல்லாதீர்கள்.</string>
+    <string name="tip_unknown">இன்னும் எதுவும் தெரியவில்லை. அழைப்புக்குப் பிறகு குறிக்கலாம்.</string>
+
+    <string name="after_question">இது மோசடி அழைப்பா?</string>
+    <string name="just_now">இப்போது</string>
+    <string name="after_scam">மோசடி</string>
+    <string name="after_fine">பரவாயில்லை</string>
+    <string name="after_more">வேறு ஏதாவதா?</string>
+    <string name="after_private">எண்ணும் உங்கள் குறிப்பும் மட்டுமே பயன்படுத்தப்படும். உங்கள் தொடர்புகள் ஒருபோதும் அல்ல.</string>
+    <string name="after_blocked">பிளாக் செய்யப்பட்டது. இனி ஒலிக்காது.</string>
+    <string name="after_tagged">%1$s என்று குறிக்கப்பட்டது. இது இந்த போனிலேயே இருக்கும்.</string>
+    <string name="after_tagged_shared">%1$s என்று குறிக்கப்பட்டது. மற்றவர்களுக்கு உதவியதற்கு நன்றி.</string>
+    <string name="after_safe">சரி. இது பாதுகாப்பான எண்.</string>
+    <string name="after_safe_text">இனி இது வழக்கம்போல ஒலிக்கும்.</string>
+    <string name="undo">மாற்று</string>
+    <string name="tag_telemarketer">விற்பனை அழைப்பு</string>
+    <string name="tag_loan">கடன் முகவர்</string>
+    <string name="tag_delivery">டெலிவரி</string>
+    <string name="tagged_scam">மோசடி</string>
+    <string name="tagged_telemarketer">விற்பனை அழைப்பு</string>
+    <string name="tagged_loan">கடன் முகவர்</string>
+    <string name="tagged_delivery">டெலிவரி</string>
+
+    <string name="notice_channel">ஒலிக்காத, பிளாக் செய்த அழைப்புகள்</string>
+    <string name="notice_scam">மோசடியாக இருக்கலாம், ஒலிக்கவில்லை</string>
+    <string name="notice_suspicious">சந்தேக அழைப்பு ஒலிக்கவில்லை</string>
+    <string name="notice_unknown">தெரியாத அழைப்பு ஒலிக்கவில்லை</string>
+    <string name="notice_promotion">விளம்பர அழைப்பு ஒலிக்கவில்லை</string>
+    <string name="notice_blocked">ஒரு அழைப்பு பிளாக் செய்யப்பட்டது</string>
+    <string name="notice_blocked_on">%1$s · %2$s அன்று பிளாக் செய்தீர்கள்</string>
+    <string name="notice_who">யார் அது?</string>
+    <string name="notice_who_text">%1$s · குறிக்கத் தட்டுங்கள்</string>
+    <string name="notice_genuine">உண்மையான அழைப்பு</string>
+    <string name="notice_block">பிளாக் செய்</string>
+    <string name="notice_unblock">பிளாக்கை நீக்கு</string>
+    <string name="notice_call_back">திரும்ப அழை</string>
+    <string name="notice_not_spam">ஸ்பேம் அல்ல</string>
+    <string name="notice_more">மேலும்</string>
+
+    <string name="protection_on">ஆன் · %1$s</string>
+    <string name="settings">அமைப்புகள்</string>
+    <string name="checked_title">Nod சரிபார்த்தவை</string>
+    <string name="days_7">7 நாள்</string>
+    <string name="days_30">30 நாள்</string>
+    <string name="all_quiet">இதுவரை எல்லாம் அமைதி</string>
+    <string name="all_quiet_text">நீங்கள் சேமிக்காத எண்ணிலிருந்து அடுத்து வரும் அழைப்புக்கு Nod விவரம் காட்டும்.</string>
+    <plurals name="risky_calls">
+        <item quantity="one">%1$d ஆபத்தான அழைப்பு பிடிபட்டது</item>
+        <item quantity="other">%1$d ஆபத்தான அழைப்புகள் பிடிபட்டன</item>
+    </plurals>
+    <plurals name="likely_scams">
+        <item quantity="one">%1$d மோசடி</item>
+        <item quantity="other">%1$d மோசடி</item>
+    </plurals>
+    <string name="suspicious_count">%1$d சந்தேக அழைப்பு</string>
+    <string name="and">%1$s, %2$s</string>
+    <plurals name="risky_detail">
+        <item quantity="one">கடந்த %3$d நாளில் வந்த %1$d தெரியாத அழைப்பில்: %2$s</item>
+        <item quantity="other">கடந்த %3$d நாளில் வந்த %1$d தெரியாத அழைப்புகளில்: %2$s</item>
+    </plurals>
+    <plurals name="none_risky">
+        <item quantity="one">கடந்த %2$d நாளில் %1$d தெரியாத அழைப்பு, அது ஆபத்தானது அல்ல</item>
+        <item quantity="other">கடந்த %2$d நாளில் %1$d தெரியாத அழைப்புகள், எதுவும் ஆபத்தானது அல்ல</item>
+    </plurals>
+    <string name="waiting_title">முக்கியமான அழைப்புக்குக் காத்திருக்கிறீர்களா?</string>
+    <string name="waiting_text">டெலிவரி அல்லது புதிய மருத்துவர் அழைக்க, தெரியாத எண்களை 2 மணி நேரம் ஒலிக்க விடுங்கள்.</string>
+    <string name="waiting_on_title">எல்லா அழைப்புகளும் ஒலிக்கும்</string>
+    <string name="waiting_on_text">தெரியாத எண்கள் %1$s வரை ஒலிக்கும், விவரத்துடன்.</string>
+    <string name="filter_all">எல்லாம்</string>
+    <string name="filter_scams">மோசடி</string>
+    <string name="today">இன்று</string>
+    <string name="yesterday">நேற்று</string>
+    <string name="you_tagged">உங்கள் குறிப்பு: %1$s</string>
+    <string name="no_matches">கடந்த %1$d நாளில் இதுபோன்ற அழைப்புகள் இல்லை.</string>
+    <string name="see_sample">மாதிரி அழைப்பைப் பாருங்கள்</string>
+    <string name="ask_nod">Nod-ஐக் கேள்</string>
+    <string name="no_calls_title">இன்னும் அழைப்புகள் இல்லை</string>
+    <string name="no_calls_text">நீங்கள் சேமிக்காத எண்களிலிருந்து வரும் அழைப்புகள் விவரத்துடன் இங்கே தோன்றும்.</string>
+
+    <string name="search_calls">அழைப்புகளைத் தேடு</string>
+    <string name="search_hint">எண்ணைத் தேடுங்கள்</string>
+    <string name="search_none">இந்த எண்ணிலிருந்து அழைப்புகள் இல்லை.</string>
+    <string name="clear">அழி</string>
+
+    <string name="paused">பாதுகாப்பு நிறுத்தப்பட்டுள்ளது</string>
+    <string name="paused_title">Nod தற்காலிகமாக நிறுத்தப்பட்டுள்ளது</string>
+    <string name="paused_text">அழைப்புகள் விவரமின்றி ஒலிக்கும். எதுவும் தடுக்கப்படாது. மோசடி அழைப்புகளும் வரலாம்.</string>
+    <string name="resume">பாதுகாப்பை மீண்டும் ஆன் செய்</string>
+
+    <string name="how_it_works">எப்படி நடக்கிறது</string>
+    <string name="how_police">போலி போலீஸ் மோசடி எப்படி நடக்கிறது</string>
+    <string-array name="steps_police">
+        <item>உங்கள் பெயரில் வந்த பார்சலில் போதைப்பொருள் பிடிபட்டதாகச் சொல்வார்கள்.</item>
+        <item>வீடியோ காலுக்கு மாற்றி, நீங்கள் ‘டிஜிட்டல் கைதில்’ இருப்பதாகச் சொல்வார்கள்.</item>
+        <item>‘குற்றத்திலிருந்து விடுபட’ பணம் கேட்பார்கள். உண்மையான போலீஸ் இப்படிச் செய்வதில்லை.</item>
+    </string-array>
+    <string name="how_abroad">வெளிநாட்டு மோசடி அழைப்புகள் எப்படி நடக்கின்றன</string>
+    <string-array name="steps_abroad">
+        <item>நீங்கள் திரும்ப அழைக்க வேண்டும் என்று போன் ஒரு முறை மட்டும் ஒலிக்கும்.</item>
+        <item>திரும்ப அழைத்தால் அதிகச் செலவாகி, உங்கள் பேலன்ஸ் கரையலாம்.</item>
+        <item>சிலர் போலீஸ் அல்லது TRAI போல நடிப்பார்கள். உண்மையானவர்கள் வெளிநாட்டிலிருந்து அழைப்பதில்லை.</item>
+    </string-array>
+    <string name="full_guide">முழு வழிகாட்டியைப் படியுங்கள்</string>
+    <string name="genuine">உண்மையானது</string>
+    <string name="distrust">நம்பிக்கையை நீக்கு</string>
+    <string name="calls_from">இந்த எண்ணிலிருந்து வந்தவை</string>
+    <string name="rang">ஒலித்தது</string>
+
+    <string name="ask_title">இது மோசடியா?</string>
+    <string name="ask_text">என்ன நடந்தது என்று Nod-இடம் சொல்லுங்கள். தெரிந்த மோசடிகளுடன் உங்கள் போனிலேயே ஒப்பிட்டுப் பார்க்கும்.</string>
+    <string name="ask_hint">என்ன சொன்னார்கள், என்ன கேட்டார்கள்?</string>
+    <string name="ask_check">சரிபார்</string>
+    <string name="ask_otp">வங்கி என் OTP கேட்டது</string>
+    <string name="ask_abroad">+44 மிஸ்டு கால்</string>
+    <string name="ask_matches">பொருந்துவது: %1$s</string>
+    <string name="ask_learn">எப்படி நடக்கிறது</string>
+    <string name="ask_lost">பணம் போனதா? 1930</string>
+    <string name="ask_unsure">Nod-க்கு உறுதியாகத் தெரியவில்லை</string>
+    <string name="ask_unsure_text">Nod-க்குத் தெரிந்த மோசடிகளுடன் இது பொருந்தவில்லை, ஆனாலும் மோசடியாக இருக்கலாம். அழைப்பில் OTP சொல்லவோ பணம் அனுப்பவோ வேண்டாம். அழைப்பைத் துண்டித்து, அதிகாரப்பூர்வ எண்ணை நீங்களே அழையுங்கள்.</string>
+    <string name="ask_list">மோசடிக்காரர்கள் அடிக்கடி சொல்வது</string>
+
+    <string name="guide_label">மோசடி வழிகாட்டி · 1 நிமிடம்</string>
+    <string name="guide_short">10 நொடியில்</string>
+    <string name="guide_story">அழைப்பு பொதுவாக எப்படிப் போகும்</string>
+    <string name="guide_flags">கவனிக்க வேண்டிய அடையாளங்கள்</string>
+    <string name="guide_paid">ஏற்கெனவே பணம் கொடுத்திருந்தால்</string>
+    <string name="guide_paid_text">உடனே 1930-ஐ (தேசிய சைபர் மோசடி உதவி எண்) அழையுங்கள். பிறகு cybercrime.gov.in-இல் புகார் செய்யுங்கள். எவ்வளவு சீக்கிரம் அழைக்கிறீர்களோ, உங்கள் வங்கி பணத்தை முடக்கி வைக்கும் வாய்ப்பு அவ்வளவு அதிகம்.</string>
+    <string name="guide_share">வழிகாட்டியைப் பகிர்</string>
+    <string name="guide_send">குடும்பத்திற்கு அனுப்பு</string>
+    <string name="guide_call">1930-ஐ அழை</string>
+
+    <string name="protection">பாதுகாப்பு</string>
+    <string name="protection_level">பாதுகாப்பு நிலை</string>
+    <string name="short_label">விவரம்</string>
+    <string name="short_scams">மோசடி</string>
+    <string name="short_unknowns">தெரியாதவை</string>
+    <string name="about_label">எல்லா அழைப்புகளும் ஒலிக்கும். யார் அழைக்கிறார் என்பதை மட்டும் Nod காட்டும்.</string>
+    <string name="about_scams">மோசடியாக இருக்கலாம் என்பவையும் சந்தேக அழைப்புகளும் ஒலிக்காமல் வரும். மற்ற எல்லாம் ஒலிக்கும்.</string>
+    <string name="about_unknowns">சேமித்த எண்களும் சரிபார்க்கப்பட்ட எண்களும் மட்டும் ஒலிக்கும். மற்ற அழைப்புகள் ஒலிக்காமல் விவரத்துடன் வரும். பெற்றோருக்கு ஏற்றது.</string>
+    <string name="about_paused">அழைப்புகள் விவரமின்றி ஒலிக்கும். எதுவும் தடுக்கப்படாது.</string>
+    <string name="always_ring">இவை எப்போதும் ஒலிக்கட்டும்</string>
+    <string name="ring_twice">3 நிமிடத்தில் அதே எண் இருமுறை</string>
+    <string name="ring_abroad">வெளிநாட்டு அழைப்புகள்</string>
+    <string name="ring_promo">விளம்பர அழைப்புகள் (140)</string>
+    <string name="quiet_title">அமைதி நேரம்</string>
+    <string name="quiet_text">இரவில் தெரியாத எண்கள் ஒலிக்காது</string>
+    <string name="quiet_from">தொடக்கம்</string>
+    <string name="quiet_until">முடிவு</string>
+    <string name="cancel">ரத்து செய்</string>
+    <string name="more">மேலும்</string>
+    <string name="numbers_title">பிளாக் செய்த, நம்பும் எண்கள்</string>
+    <string name="numbers_count">%1$d பிளாக் · %2$d நம்பிக்கை</string>
+    <string name="numbers_trusted">நம்பும் எண்கள்</string>
+    <string name="numbers_none">நீங்கள் பிளாக் செய்யும் எண்களும், உண்மையானது என்று குறிக்கும் எண்களும் இங்கே தோன்றும்.</string>
+    <string name="ask_row_text">Nod-ஐக் கேளுங்கள், மோசடிகளைப் பற்றி அறியுங்கள்</string>
+    <string name="big_text">அழைப்பு அட்டையில் பெரிய எழுத்து</string>
+    <string name="theme">தீம்</string>
+    <string name="theme_auto">தானாக</string>
+    <string name="theme_light">வெளிர்</string>
+    <string name="theme_dark">இருள்</string>
+    <string name="language_title">மொழி</string>
+    <string name="share_title">மோசடிகளைக் கண்டறிய மற்றவர்களுக்கு உதவுங்கள்</string>
+    <string name="share_text">நீங்கள் குறிக்கும் எண், குறிப்பு, ஒரு சீரற்ற ஐடி மட்டுமே அனுப்பப்படும். தொடர்புகளோ அழைப்புகளோ ஒருபோதும் இல்லை. ஆஃப் செய்தால் அனுப்பியவை நீக்கப்படும்.</string>
+    <string name="about_title">Nod பற்றி</string>
+    <string name="about_version">திறந்த மூல ஆப் · பதிப்பு %1$s</string>
+    <string name="about_credits">Anek எழுத்துருவும் Phosphor ஐகான்களும் பயன்படுத்தப்பட்டுள்ளன.</string>
+</resources>

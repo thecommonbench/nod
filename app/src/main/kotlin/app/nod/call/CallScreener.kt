@@ -6,9 +6,11 @@ import android.telecom.CallScreeningService
 import app.nod.App
 import app.nod.Extra
 import app.nod.app
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 class CallScreener : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
@@ -19,7 +21,7 @@ class CallScreener : CallScreeningService() {
         val number = details.handle?.schemeSpecificPart?.let(::normalize)?.ifEmpty { null }
         app.scope.launch {
             // Android allows 5 seconds. If the phone is too slow, the call rings as if Nod weren't there.
-            val call = withTimeoutOrNull(3_000) { check(app, number, details.creationTimeMillis) }
+            val call = withTimeoutOrNull(3_000) { withContext(Dispatchers.IO) { check(app, number, details.creationTimeMillis) } }
             respondToCall(details, response(call?.handling ?: Handling.Ring))
             if (call == null) return@launch
             if (call.handling != Handling.Block && call.verdict != Verdict.Safe) app.card.show(call)
@@ -33,13 +35,15 @@ class CallScreener : CallScreeningService() {
         val lastCall = number?.let { app.calls.lastCallAt(it) }
         val (verdict, handling) = decide(
             number = number,
-            reported = number in app.reported,
+            reported = number != null && number in app.reported,
             tag = number?.let { app.calls.tagOf(it)?.tag },
             calledJustNow = lastCall != null && at - lastCall in 0..RepeatWindow,
             level = app.prefs.level,
             extras = app.prefs.extras,
             night = Extra.QuietNights in app.prefs.extras && isNight(LocalTime.now().toSecondOfDay() / 60, app.prefs.nightFrom, app.prefs.nightUntil),
             expecting = at < app.prefs.ringUntil,
+            verified = app.content.verified,
+            promotion = app.content.promotion,
         )
         return CallRecord(number, at, verdict, handling, firstCall = lastCall == null)
     }

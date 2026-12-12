@@ -35,6 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.nod.R
+import app.nod.language
+import app.nod.sync.Guide
+import app.nod.sync.GuideText
 import app.nod.ui.Card
 import app.nod.ui.Nod
 import app.nod.ui.Paragraph
@@ -46,7 +49,7 @@ import app.nod.ui.rise
 @Composable
 fun GuideScreen(guide: Guide, onBack: () -> Unit) {
     val context = LocalContext.current
-    val text = GuideText(context, guide)
+    val text = guide.text(context.language.code)
     val share = { context.share(text) }
     Screen(
         header = {

@@ -14,6 +14,7 @@ import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import app.nod.app
+import app.nod.localized
 import app.nod.tag
 import app.nod.ui.NodTheme
 import kotlinx.coroutines.launch
@@ -22,6 +23,8 @@ import kotlinx.coroutines.launch
 // The call details it reads are plain text keys, so naming them is safe on Android 10, which never opens this.
 @SuppressLint("InlinedApi")
 class AfterCallActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.app.localized(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app.card.hide()
@@ -39,7 +42,7 @@ class AfterCallActivity : ComponentActivity() {
             if (!answered || !taggable || (app.prefs.paused && !fromNotice)) return@launch finish()
             setContent {
                 NodTheme(app.prefs.theme) {
-                    AfterCallCard(call, number, fromNotice, onTag = { app.tag(number, it) }, onSkip = {
+                    AfterCallCard(call, number, app.prefs.sharing, fromNotice, onTag = { app.tag(number, it) }, onSkip = {
                         app.notices.whoWasThat(number)
                         finish()
                     }, onDone = ::finish)

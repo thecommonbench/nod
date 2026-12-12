@@ -42,6 +42,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.nod.R
+import app.nod.app
 import app.nod.ui.Mood
 import app.nod.ui.Nod
 import app.nod.ui.NodButton
@@ -54,19 +55,21 @@ import app.nod.ui.Tone
 import app.nod.ui.rise
 import app.nod.ui.softShadow
 
-// In the order they are asked for. Screen and row describe what Android shows next.
+// In the order they are asked for. Screen, row and the two taps name what Android shows next.
 enum class Permission(
     @StringRes val task: Int,
     @StringRes val screen: Int,
     @StringRes val row: Int,
+    @StringRes val dialogTap: Int,
+    @StringRes val settingsTap: Int,
     @StringRes val dialogHint: Int,
     @StringRes val settingsHint: Int,
     @StringRes val title: Int,
     @StringRes val reason: Int,
 ) {
-    CheckCalls(R.string.check_task, R.string.check_screen, R.string.check_row, R.string.check_hint, R.string.check_hint_settings, R.string.check_title, R.string.check_reason),
-    ShowLabels(R.string.labels_task, R.string.labels_screen, R.string.labels_row, R.string.labels_hint, R.string.labels_hint, R.string.labels_title, R.string.labels_reason),
-    Notify(R.string.notify_task, R.string.notify_screen, R.string.notify_row, R.string.notify_hint, R.string.hint_turn_on, R.string.notify_title, R.string.notify_reason);
+    CheckCalls(R.string.check_task, R.string.check_screen, R.string.check_row, R.string.check_row, R.string.check_list, R.string.check_hint, R.string.check_hint_settings, R.string.check_title, R.string.check_reason),
+    ShowLabels(R.string.labels_task, R.string.labels_screen, R.string.labels_row, R.string.labels_row, R.string.labels_row, R.string.labels_hint, R.string.labels_hint, R.string.labels_title, R.string.labels_reason),
+    Notify(R.string.notify_task, R.string.notify_screen, R.string.notify_row, R.string.notify_allow, R.string.notify_row, R.string.notify_hint, R.string.hint_turn_on, R.string.notify_title, R.string.notify_reason);
 
     fun allowed(context: Context) = when (this) {
         CheckCalls -> context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
@@ -109,7 +112,7 @@ fun PermissionScreen(onBack: (() -> Unit)? = null, onDone: () -> Unit) {
         header = { if (onBack != null) SetupHeader(2, onBack) },
         footer = { NodButton(stringResource(if (viaSettings) R.string.open_settings else R.string.continue_), ask) },
     ) {
-        SystemPreview(step, if (viaSettings) step.settingsHint else step.dialogHint)
+        if (viaSettings) SystemPreview(step, step.settingsHint, step.settingsTap) else SystemPreview(step, step.dialogHint, step.dialogTap)
         Column(Modifier.rise(2).padding(start = 24.dp, top = 28.dp, end = 24.dp), Arrangement.spacedBy(8.dp)) {
             Text(stringResource(step.title), Modifier.semantics { heading() }, style = Nod.type.display)
             Paragraph(stringResource(step.reason))
@@ -136,29 +139,31 @@ private fun Task(permission: Permission, current: Permission) =
 
 // A picture of Android's own screen, so people recognise it. TalkBack skips the fake controls and reads the hint.
 @Composable
-private fun SystemPreview(step: Permission, @StringRes hint: Int) = Column(
+private fun SystemPreview(step: Permission, @StringRes hint: Int, @StringRes tap: Int) = Column(
     Modifier.rise(1).padding(start = 12.dp, top = 8.dp, end = 12.dp).fillMaxWidth()
         .background(Nod.colors.divider, RoundedCornerShape(24.dp)).padding(20.dp),
     Arrangement.spacedBy(16.dp),
 ) {
     val card = RoundedCornerShape(20.dp)
+    // Android speaks the phone's language, even when Nod has been set to another one.
+    val phone = LocalContext.current.app
     Text(stringResource(R.string.permission_preview), style = Nod.type.caption, fontWeight = FontWeight.SemiBold)
     Column(
         Modifier.clearAndSetSemantics {}.softShadow(card, 12.dp).background(Nod.colors.surface, card).padding(16.dp),
         Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(step.screen), color = Nod.colors.secondary, style = Nod.type.caption)
+        Text(phone.getString(step.screen), color = Nod.colors.secondary, style = Nod.type.caption)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             NodFace(Mood.Calm, 36.dp)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold)
-                Text(stringResource(step.row), color = Nod.colors.secondary, style = Nod.type.caption)
+                Text(phone.getString(step.row), color = Nod.colors.secondary, style = Nod.type.caption)
             }
             if (step == Permission.CheckCalls) RadioDot(true) else Box(Modifier.border(4.dp, Nod.colors.off, CircleShape).padding(4.dp)) { SwitchLook(true) }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_info), null, Modifier.size(16.dp))
-        Text(stringResource(hint), style = Nod.type.caption)
+        Text(stringResource(hint, phone.getString(tap)), style = Nod.type.caption)
     }
 }

@@ -45,7 +45,7 @@ fun Onboarding(prefs: Prefs, onFinish: () -> Unit) {
         transitionSpec = { push(targetState > initialState, distance) },
     ) { shown ->
         when (shown) {
-            Page.Welcome -> WelcomeScreen { page = if (nextPermission(context) == null) Page.Preset else Page.Permissions }
+            Page.Welcome -> WelcomeScreen(prefs) { page = if (nextPermission(context) == null) Page.Preset else Page.Permissions }
             Page.Permissions -> PermissionScreen(back) { page = Page.Preset }
             Page.Preset -> PresetScreen(prefs, back) { page = Page.Ready }
             Page.Ready -> ReadyScreen(onFinish)

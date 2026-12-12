@@ -39,14 +39,17 @@ fun decide(
     extras: Set<Extra>,
     night: Boolean,
     expecting: Boolean,
+    verified: List<String>,
+    promotion: List<String>,
 ): Decision {
     if (tag != null) return if (tag.blocks) Decision(Verdict.Blocked, Handling.Block) else Decision(Verdict.Safe, Handling.Ring)
     val verdict = when {
         number == null -> Verdict.Unknown
+        // Checked before reports, because TRAI doesn't allow these series to be marked as spam.
+        number.length == 10 && verified.any(number::startsWith) -> Verdict.Verified
+        number.length == 10 && promotion.any(number::startsWith) -> Verdict.Promotion
         reported -> Verdict.LikelyScam
         number.startsWith("+") -> Verdict.Suspicious
-        number.length == 10 && (number.startsWith("1600") || number.startsWith("1601")) -> Verdict.Verified
-        number.length == 10 && number.startsWith("140") -> Verdict.Promotion
         else -> Verdict.Unknown
     }
     if (calledJustNow && Extra.RingTwice in extras) {

@@ -1,1 +1,0 @@
-# Numbers reported as scams, one per line: +44… for foreign numbers, ten digits for Indian ones. Empty until there is a real source.

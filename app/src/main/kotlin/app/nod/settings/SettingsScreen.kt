@@ -1,6 +1,7 @@
 package app.nod.settings
 
 import android.text.format.DateFormat
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -49,6 +50,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,14 +63,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.nod.App
+import app.nod.BuildConfig
 import app.nod.Extra
+import app.nod.Language
 import app.nod.Level
 import app.nod.Page
 import app.nod.Prefs
 import app.nod.R
 import app.nod.ThemeMode
+import app.nod.language
 import app.nod.setup.PrivacyPoints
 import app.nod.setup.title
+import app.nod.share
 import app.nod.ui.Card
 import app.nod.ui.CheckSheet
 import app.nod.ui.GroupTitle
@@ -170,7 +176,7 @@ private fun LevelSlider(prefs: Prefs, on: Boolean) = Column(Modifier.alpha(if (o
     // The slider already says its own name and value aloud.
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).clearAndSetSemantics {}) {
         val sides = listOf(TextAlign.Start, TextAlign.Center, TextAlign.End)
-        listOf(R.string.short_label, R.string.level_scams, R.string.short_unknowns).forEachIndexed { i, text ->
+        listOf(R.string.short_label, R.string.short_scams, R.string.short_unknowns).forEachIndexed { i, text ->
             val picked = on && i == at
             Text(stringResource(text), Modifier.weight(1f), if (picked) colors.text else colors.secondary, textAlign = sides[i], style = Nod.type.caption, fontWeight = if (picked) FontWeight.Bold else FontWeight.Normal)
         }
@@ -220,7 +226,7 @@ private fun TimePill(@StringRes label: Int, minutes: Int, modifier: Modifier, on
         Text(stringResource(label), color = Nod.colors.secondary, style = Nod.type.caption)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_clock_clockwise), null, Modifier.size(16.dp))
-            Text(LocalTime.ofSecondOfDay(minutes * 60L).format(DateTimeFormatter.ofPattern(if (in24) "HH:mm" else "h:mm a")), fontWeight = FontWeight.SemiBold)
+            Text(LocalTime.ofSecondOfDay(minutes * 60L).format(DateTimeFormatter.ofPattern(if (in24) "HH:mm" else "h:mm a", LocalConfiguration.current.locales[0])), fontWeight = FontWeight.SemiBold)
         }
     }
     if (!picking) return
@@ -254,18 +260,36 @@ private fun More(app: App, go: (Page) -> Unit) = Card(Modifier.rise(2)) {
     val big = Extra.BigLabels in prefs.extras
     MoreRow(R.drawable.ic_text_aa, R.string.extra_big, stringResource(R.string.big_text), Modifier.toggleable(big, null, null, role = Role.Switch) { prefs.set(Extra.BigLabels, it) }) { SwitchLook(big) }
     HorizontalDivider(color = Nod.colors.divider)
-    // The choices move below the title when large text leaves no room beside it.
-    FlowRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Symbol(R.drawable.ic_circle_half)
-            Text(stringResource(R.string.theme), fontWeight = FontWeight.SemiBold)
+    ChoiceRow(R.drawable.ic_translate, R.string.language_title) {
+        val activity = LocalActivity.current
+        Segments(Language.entries.map { it.label }, context.language.ordinal, round = true) {
+            prefs.language = Language.entries[it]
+            activity?.recreate()
         }
+    }
+    HorizontalDivider(color = Nod.colors.divider)
+    ChoiceRow(R.drawable.ic_circle_half, R.string.theme) {
         Segments(listOf(R.string.theme_auto, R.string.theme_light, R.string.theme_dark), prefs.theme.ordinal, round = true) { prefs.theme = ThemeMode.entries[it] }
     }
     HorizontalDivider(color = Nod.colors.divider)
+    if (BuildConfig.SERVER.isNotEmpty()) {
+        MoreRow(R.drawable.ic_users, R.string.share_title, stringResource(R.string.share_text), Modifier.toggleable(prefs.sharing, null, null, role = Role.Switch) { app.share(it) }) { SwitchLook(prefs.sharing) }
+        HorizontalDivider(color = Nod.colors.divider)
+    }
     MoreRow(R.drawable.ic_code, R.string.about_title, stringResource(R.string.about_version, version), Modifier.clickable(null, null, role = Role.Button) { about = true })
     if (about) CheckSheet(stringResource(R.string.about_title), PrivacyPoints + R.string.about_credits) { about = false }
 }
+
+// The choices move below the title when large text leaves no room beside it.
+@Composable
+private fun ChoiceRow(@DrawableRes icon: Int, @StringRes title: Int, choices: @Composable () -> Unit) =
+    FlowRow(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Symbol(icon)
+            Text(stringResource(title), fontWeight = FontWeight.SemiBold)
+        }
+        choices()
+    }
 
 @Composable
 private fun MoreRow(@DrawableRes icon: Int, @StringRes title: Int, text: String, modifier: Modifier, end: @Composable () -> Unit = {

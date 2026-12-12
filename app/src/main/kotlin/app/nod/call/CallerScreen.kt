@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import app.nod.App
 import app.nod.Page
 import app.nod.R
-import app.nod.guide.Guide
 import app.nod.guide.dial
 import app.nod.home.dayName
 import app.nod.tag
@@ -75,8 +74,8 @@ fun CallerScreen(app: App, number: String, go: (Page) -> Unit, onBack: () -> Uni
         item {
             About(call, number, verdict, tag)
             Actions(app, number, verdict, tag)
-            if (verdict == Verdict.LikelyScam) HowItWorks(R.string.how_police, stringArrayResource(R.array.steps_police), verdict) { go(Page.Read(Guide.Arrest)) }
-            if (verdict == Verdict.Suspicious) HowItWorks(R.string.how_abroad, stringArrayResource(R.array.steps_abroad), verdict) { go(Page.Read(Guide.Abroad)) }
+            if (verdict == Verdict.LikelyScam) HowItWorks(R.string.how_police, stringArrayResource(R.array.steps_police), verdict) { go(Page.Read("arrest")) }
+            if (verdict == Verdict.Suspicious) HowItWorks(R.string.how_abroad, stringArrayResource(R.array.steps_abroad), verdict) { go(Page.Read("abroad")) }
             GroupTitle(stringResource(R.string.calls_from))
         }
         itemsIndexed(calls, { _, it -> it.id }) { i, past ->

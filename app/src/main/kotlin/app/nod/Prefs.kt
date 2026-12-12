@@ -31,6 +31,13 @@ class Prefs(context: Context) {
     var nightUntil by saved(file.getInt("nightUntil", 7 * 60)) { putInt("nightUntil", it) }
     // While this moment is ahead, the user is waiting for a call and everything rings.
     var ringUntil by saved(file.getLong("ringUntil", 0)) { putLong("ringUntil", it) }
+    // Null follows the phone.
+    var language by saved(enum<Language>(file.getString("language", null))) { putString("language", it?.name) }
+    // Off until the user asks to help others.
+    var sharing by saved(file.getBoolean("sharing", false)) { putBoolean("sharing", it) }
+    // A random name for this phone's reports, made when the first one is sent and dropped when sharing stops.
+    var device by saved(file.getString("device", null).orEmpty()) { putString("device", it) }
+    var numbersVersion by saved(file.getLong("numbersVersion", 0)) { putLong("numbersVersion", it) }
     var theme by saved(enum(file.getString("theme", null)) ?: ThemeMode.Auto) { putString("theme", it.name) }
     var level by saved(enum(file.getString("level", null)) ?: Level.MuteScams) { putString("level", it.name) }
     var extras by saved(file.getStringSet("extras", null)?.mapNotNull { enum<Extra>(it) }?.toSet() ?: level.extras) { on ->

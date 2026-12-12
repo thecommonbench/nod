@@ -9,6 +9,9 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.Flow
 
 // Numbers are stored normalized; null means the caller hid it.
@@ -24,6 +27,10 @@ data class CallRecord(
 
 @Entity(tableName = "tags")
 data class TaggedNumber(@PrimaryKey val number: String, val tag: Tag, val at: Long)
+
+// Tags waiting to be sent, for users who chose to help others. No tag means the user took it back.
+@Entity(tableName = "outbox")
+data class SharedTag(@PrimaryKey val number: String, val tag: Tag?, val at: Long)
 
 @Dao
 interface CallStore {
@@ -53,9 +60,30 @@ interface CallStore {
 
     @Insert
     suspend fun add(call: CallRecord)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun share(tag: SharedTag)
+
+    @Query("SELECT * FROM outbox LIMIT :count")
+    suspend fun toShare(count: Int): List<SharedTag>
+
+    // Removes only what was sent: a tag changed during the upload has another time and stays.
+    @Query("DELETE FROM outbox WHERE number = :number AND at = :at")
+    suspend fun unshare(number: String, at: Long)
+
+    suspend fun shared(tags: List<SharedTag>) = tags.forEach { unshare(it.number, it.at) }
+
+    @Query("DELETE FROM outbox")
+    suspend fun shareNothing()
 }
 
-@Database(entities = [CallRecord::class, TaggedNumber::class], version = 1, exportSchema = false)
+@Database(entities = [CallRecord::class, TaggedNumber::class, SharedTag::class], version = 2, exportSchema = false)
 abstract class NodDatabase : RoomDatabase() {
     abstract fun calls(): CallStore
+}
+
+val AddOutbox = object : Migration(1, 2) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("CREATE TABLE IF NOT EXISTS outbox (number TEXT NOT NULL, tag TEXT, at INTEGER NOT NULL, PRIMARY KEY(number))")
+    }
 }

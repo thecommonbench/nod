@@ -16,7 +16,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -26,8 +26,10 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import app.nod.Language
 import app.nod.R
 import app.nod.ThemeMode
+import app.nod.language
 
 @Immutable
 class ToneColors(val tint: Color, val icon: Color, val text: Color = icon)
@@ -109,7 +111,6 @@ private fun anek(@FontRes file: Int) = NodType(FontFamily(listOf(400, 600, 700).
     Font(file, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
 }))
 private val Latin = anek(R.font.anek_latin)
-private val Devanagari = anek(R.font.anek_devanagari)
 private val Tamil = anek(R.font.anek_tamil)
 
 private val LocalColors = staticCompositionLocalOf { Light }
@@ -124,12 +125,8 @@ object Nod {
 fun NodTheme(mode: ThemeMode = ThemeMode.Auto, content: @Composable () -> Unit) {
     val dark = if (mode == ThemeMode.Auto) isSystemInDarkTheme() else mode == ThemeMode.Dark
     val colors = if (dark) Dark else Light
-    // The Hindi and Tamil files include Latin letters, so one file per language covers mixed text.
-    val type = when (LocalConfiguration.current.locales[0].language) {
-        "hi" -> Devanagari
-        "ta" -> Tamil
-        else -> Latin
-    }
+    // The Tamil file includes Latin letters, so one file per language covers mixed text.
+    val type = if (LocalContext.current.language == Language.Tamil) Tamil else Latin
     // System bar icons follow Nod's theme, which can differ from the phone's. The call overlay has no activity.
     val window = LocalActivity.current?.window
     SideEffect {

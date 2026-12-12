@@ -19,6 +19,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.nod.App
 import app.nod.Extra
 import app.nod.MainActivity
+import app.nod.localized
 import app.nod.ui.NodTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -47,7 +48,7 @@ class CardWindow(private val app: App) {
                 app.startActivity(MainActivity.intent(app, call.number))
             }
         }
-        val view = ComposeView(app).apply {
+        val view = ComposeView(app.localized(app)).apply {
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
             setContent { NodTheme(app.prefs.theme) { CallCard(call, large = Extra.BigLabels in app.prefs.extras, onHow) } }

@@ -11,6 +11,7 @@ compose-bom = { module = "androidx.compose:compose-bom", version = "2026.12.00" 
 material3 = { module = "androidx.compose.material3:material3" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+json = { module = "org.json:json", version = "20260814" }
 junit = { module = "junit:junit", version = "4.13.2" }
 
 [plugins]

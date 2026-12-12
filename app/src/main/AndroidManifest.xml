@@ -3,6 +3,9 @@
     <uses-feature android:name="android.hardware.telephony" tools:ignore="UnnecessaryRequiredFeature" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only for the daily background sync: see Sync.kt. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Backup is off because it would copy call history to the cloud. -->
     <application
@@ -33,6 +36,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".call.NoticeReceiver" android:exported="false" />
+        <service android:name=".sync.Sync" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".call.CallScreener" android:exported="true" android:permission="android.permission.BIND_SCREENING_SERVICE">
             <intent-filter>
                 <action android:name="android.telecom.CallScreeningService" />

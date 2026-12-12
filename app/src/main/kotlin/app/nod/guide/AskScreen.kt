@@ -48,6 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import app.nod.Page
 import app.nod.R
+import app.nod.language
+import app.nod.sync.Content
+import app.nod.sync.Guide
+import app.nod.sync.GuideTone
 import app.nod.ui.Card
 import app.nod.ui.Field
 import app.nod.ui.GroupTitle
@@ -56,6 +60,7 @@ import app.nod.ui.Nod
 import app.nod.ui.NodFace
 import app.nod.ui.Paragraph
 import app.nod.ui.PillButton
+import app.nod.ui.Tone
 import app.nod.ui.TopBar
 import app.nod.ui.pop
 import app.nod.ui.rise
@@ -64,7 +69,7 @@ import app.nod.ui.rise
 fun Context.dial(number: String) = startActivity(Intent(Intent.ACTION_DIAL, "tel:$number".toUri()))
 
 @Composable
-fun AskScreen(go: (Page) -> Unit, onBack: () -> Unit) {
+fun AskScreen(content: Content, go: (Page) -> Unit, onBack: () -> Unit) {
     val said = rememberTextFieldState()
     // The answer belongs to the question that was asked, so editing the text takes it away.
     var asked by rememberSaveable { mutableStateOf("") }
@@ -98,14 +103,14 @@ fun AskScreen(go: (Page) -> Unit, onBack: () -> Unit) {
                     }
                 }
             }
-            if (checked) Answer(Guide.matching(asked), go) else FlowRow(Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp), Arrangement.spacedBy(8.dp)) {
+            if (checked) Answer(content.matching(asked), go) else FlowRow(Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp), Arrangement.spacedBy(8.dp)) {
                 listOf(R.string.ask_otp, R.string.ask_abroad).forEach { Suggestion(stringResource(it), check) }
             }
             GroupTitle(stringResource(R.string.ask_list))
             Card(Modifier.rise(1)) {
-                Guide.entries.forEachIndexed { i, guide ->
+                content.guides.forEachIndexed { i, guide ->
                     if (i > 0) HorizontalDivider(color = Nod.colors.divider)
-                    GuideRow(guide) { go(Page.Read(guide)) }
+                    GuideRow(guide) { go(Page.Read(guide.id)) }
                 }
             }
         }
@@ -126,7 +131,7 @@ private fun Suggestion(text: String, onPick: (String) -> Unit) = Row(
 @Composable
 private fun Answer(guide: Guide?, go: (Page) -> Unit) {
     val context = LocalContext.current
-    val text = guide?.let { GuideText(context, it) }
+    val text = guide?.text(context.language.code)
     Column(
         Modifier.pop().padding(start = 12.dp, top = 12.dp, end = 12.dp).background(Nod.colors.surface, RoundedCornerShape(20.dp)).fillMaxWidth().padding(18.dp).semantics { liveRegion = LiveRegionMode.Polite },
         Arrangement.spacedBy(12.dp),
@@ -134,13 +139,13 @@ private fun Answer(guide: Guide?, go: (Page) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             NodFace(if (guide == null) Mood.Suspicious else Mood.OnGuard, 40.dp)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text?.verdict ?: stringResource(R.string.ask_unsure), color = guide?.let { Nod.colors.tone(it.tone).text } ?: Nod.colors.text, style = Nod.type.title)
+                Text(text?.verdict ?: stringResource(R.string.ask_unsure), color = guide?.let { Nod.colors.tone(if (it.tone == GuideTone.Scam) Tone.Scam else Tone.Suspicious).text } ?: Nod.colors.text, style = Nod.type.title)
                 if (text != null) Text(stringResource(R.string.ask_matches, text.who), color = Nod.colors.secondary, style = Nod.type.caption)
             }
         }
         Text(text?.why ?: stringResource(R.string.ask_unsure_text))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (guide != null) PillButton(stringResource(R.string.ask_learn), { go(Page.Read(guide)) }, Modifier.weight(1f))
+            if (guide != null) PillButton(stringResource(R.string.ask_learn), { go(Page.Read(guide.id)) }, Modifier.weight(1f))
             PillButton(stringResource(R.string.ask_lost), { context.dial("1930") }, Modifier.weight(1f), strong = false)
         }
     }
@@ -152,7 +157,7 @@ private fun GuideRow(guide: Guide, onOpen: () -> Unit) = Row(
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,
 ) {
-    val text = GuideText(LocalContext.current, guide)
+    val text = guide.text(LocalContext.current.language.code)
     Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
         Text(text.phrase, fontWeight = FontWeight.SemiBold)
         Text(text.who, color = Nod.colors.secondary, style = Nod.type.small)

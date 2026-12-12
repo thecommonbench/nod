@@ -27,7 +27,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.nod.call.CallerScreen
 import app.nod.call.normalize
 import app.nod.guide.AskScreen
-import app.nod.guide.Guide
 import app.nod.guide.GuideScreen
 import app.nod.home.HomeScreen
 import app.nod.settings.NumbersScreen
@@ -46,11 +45,13 @@ sealed interface Page : Serializable {
     data object Settings : Page
     data object Numbers : Page
     data object Ask : Page
-    data class Read(val guide: Guide) : Page
+    data class Read(val guide: String) : Page
     data class Caller(val number: String) : Page
 }
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.app.localized(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -102,8 +103,8 @@ private fun Pages(app: App, start: List<Page>) {
                 Page.Home -> HomeScreen(app, go)
                 Page.Settings -> SettingsScreen(app, go, back)
                 Page.Numbers -> NumbersScreen(app, go, back)
-                Page.Ask -> AskScreen(go, back)
-                is Page.Read -> GuideScreen(page.guide, back)
+                Page.Ask -> AskScreen(app.content, go, back)
+                is Page.Read -> GuideScreen(app.content.guide(page.guide), back)
                 is Page.Caller -> CallerScreen(app, page.number, go, back)
             }
         }
