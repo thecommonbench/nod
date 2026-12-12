@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -83,6 +84,9 @@ import app.nod.ui.Nod
 import app.nod.ui.PillButton
 import app.nod.ui.Symbol
 import app.nod.ui.Tone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 enum class Tab(@DrawableRes val icon: Int, @StringRes val label: Int) {
     Calls(R.drawable.ic_phone, R.string.tab_calls),
@@ -170,8 +174,16 @@ private fun Calls(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().
     }
     if (calls.rows.isEmpty()) return@Column Note(R.string.calls_none)
     val typed = query.text.toString()
+    // A long history takes a while to search, so that happens away from the thread that draws. What is on screen stays until the results are ready.
+    val results by produceState<Pair<String, List<CallItem>>?>(null, calls, typed) {
+        value = if (typed.isBlank()) null else withContext(Dispatchers.Default) {
+            val search = Search(typed)
+            // Typing on cancels this, and the check makes it stop at once.
+            typed to calls.rows.filter { ensureActive(); search.finds(it) }.byDay()
+        }
+    }
     val scroll = rememberLazyListState()
-    if (typed.isBlank()) {
+    val (searched, found) = results?.takeIf { typed.isNotBlank() } ?: run {
         LaunchedEffect(scroll) {
             snapshotFlow { scroll.layoutInfo.run { totalItemsCount - (visibleItemsInfo.lastOrNull()?.index ?: 0) } }.collect { if (it < 40) app.people.readMore() }
         }
@@ -179,9 +191,11 @@ private fun Calls(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().
     }
     // Search covers the whole history, not just what has been scrolled to.
     LaunchedEffect(Unit) { app.people.readAll() }
-    val found = remember(calls, typed) { calls.rows.filter(Search(typed)::finds).byDay() }
-    if (found.isEmpty()) return@Column Note(R.string.calls_unmatched)
-    CallItems(found, typed, rememberResults(typed), go)
+    if (found.isEmpty()) {
+        if (calls.whole) Note(R.string.calls_unmatched)
+        return@Column
+    }
+    CallItems(found, searched, rememberResults(searched), go)
 }
 
 @Composable

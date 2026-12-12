@@ -34,7 +34,8 @@ data class CallRow(
     val last: Boolean = false,
 ) : CallItem
 
-class CallList(val rows: List<CallRow>) {
+// Whole once no older calls are left to read.
+class CallList(val rows: List<CallRow>, val whole: Boolean) {
     val items = rows.byDay()
 }
 
@@ -45,7 +46,7 @@ fun List<CallRow>.byDay(): List<CallItem> = flatMapIndexed { i, row ->
 }
 
 // Until the contacts are read, the name Android kept with the call stands in. The newest checked call decides the label.
-fun callList(words: Context, log: List<LoggedCall>, people: Map<String, Contact>?, checked: List<CallRecord>): CallList {
+fun callList(words: Context, log: List<LoggedCall>, people: Map<String, Contact>?, checked: List<CallRecord>, whole: Boolean): CallList {
     val zone = ZoneId.systemDefault()
     val day = { at: Long -> Instant.ofEpochMilli(at).atZone(zone).toLocalDate() }
     val verdicts = checked.asReversed().associate { it.number to it.verdict }
@@ -59,7 +60,7 @@ fun callList(words: Context, log: List<LoggedCall>, people: Map<String, Contact>
             call.number, call.dialString, call.kind, call.at, day(call.at), calls.size, name != null, contact, verdicts[call.number].takeIf { name == null },
             call.number?.let(::searchForms).orEmpty(),
         )
-    })
+    }, whole)
 }
 
 // What was typed, cleaned up once and then checked against everyone.

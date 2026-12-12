@@ -58,7 +58,7 @@ class People(private val app: App) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val log = wanted.flatMapLatest { count -> watch(READ_CALL_LOG, Calls.CONTENT_URI) { readLog(count) } }.keep()
     val calls = combine(log.filterNotNull(), contacts.map { it?.byNumber() }, app.calls.all(), opened) { log, people, checked, _ ->
-        callList(app.localized(app), log, people, checked)
+        callList(app.localized(app), log, people, checked, whole = log.size < wanted.value)
     }.flowOn(Dispatchers.Default).keep()
 
     // Starts reading while the logo is still on screen. Opening again also picks up a changed language or clock style.
