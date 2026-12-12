@@ -14,6 +14,7 @@ import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import app.nod.app
+import app.nod.tag
 import app.nod.ui.NodTheme
 import kotlinx.coroutines.launch
 
@@ -35,22 +36,15 @@ class AfterCallActivity : ComponentActivity() {
             if (!answered && call.handling == Handling.Mute) app.notices.silenced(call)
             // TRAI doesn't allow spam tags on the 140, 1600 and 1601 series.
             val taggable = call.verdict in setOf(Verdict.Unknown, Verdict.Urgent, Verdict.Suspicious, Verdict.LikelyScam)
-            if (!answered || !taggable) return@launch finish()
+            if (!answered || !taggable || (app.prefs.paused && !fromNotice)) return@launch finish()
             setContent {
                 NodTheme(app.prefs.theme) {
-                    AfterCallCard(call, number, fromNotice, onTag = { save(number, it) }, onSkip = {
+                    AfterCallCard(call, number, fromNotice, onTag = { app.tag(number, it) }, onSkip = {
                         app.notices.whoWasThat(number)
                         finish()
                     }, onDone = ::finish)
                 }
             }
-        }
-    }
-
-    private fun save(number: String, tag: Tag?) {
-        app.notices.clear(number)
-        app.scope.launch {
-            if (tag == null) app.calls.untag(number) else app.calls.tag(TaggedNumber(number, tag, System.currentTimeMillis()))
         }
     }
 

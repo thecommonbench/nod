@@ -30,6 +30,9 @@ interface CallStore {
     @Query("SELECT * FROM calls ORDER BY at DESC")
     fun all(): Flow<List<CallRecord>>
 
+    @Query("SELECT * FROM calls WHERE number = :number ORDER BY at DESC")
+    fun from(number: String): Flow<List<CallRecord>>
+
     @Query("SELECT MAX(at) FROM calls WHERE number = :number")
     suspend fun lastCallAt(number: String): Long?
 

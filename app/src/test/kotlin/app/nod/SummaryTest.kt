@@ -5,6 +5,7 @@ import app.nod.call.Handling
 import app.nod.call.Verdict
 import app.nod.home.Filter
 import app.nod.home.byDay
+import app.nod.home.hasNumber
 import app.nod.home.inLast
 import app.nod.home.matches
 import org.junit.Assert.assertEquals
@@ -31,5 +32,13 @@ class SummaryTest {
     @Test fun `a suspicious call that rang counts as a scam but not as muted`() {
         val call = call("2026-12-11T00:00:00Z", Verdict.Suspicious)
         assertEquals(listOf(Filter.All, Filter.Scams), Filter.entries.filter { it.matches(call) })
+    }
+
+    @Test fun `search finds a number however it is typed`() {
+        val local = call("2026-12-11T00:00:00Z")
+        listOf("8765432109", "+91 87654 32109", "087654", "32109").forEach { assertEquals(it, true, local.hasNumber(it)) }
+        listOf("", "bank", "99999").forEach { assertEquals(it, false, local.hasNumber(it)) }
+        assertEquals(true, local.copy(number = "+447700900123").hasNumber("+44 7700"))
+        assertEquals(false, local.copy(number = null).hasNumber("1"))
     }
 }

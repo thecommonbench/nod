@@ -3,6 +3,7 @@ package app.nod.call
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.nod.R
 import app.nod.ui.Nod
@@ -33,7 +36,7 @@ import app.nod.ui.Tone
 import app.nod.ui.softShadow
 
 @Composable
-fun CallCard(call: CallRecord, large: Boolean) {
+fun CallCard(call: CallRecord, large: Boolean, onHow: (() -> Unit)?) {
     val verdict = call.verdict
     val look = verdict.look()
     val tone = Nod.colors.tone(look.tone)
@@ -66,7 +69,7 @@ fun CallCard(call: CallRecord, large: Boolean) {
             }
             NodFace(look.mood, if (large) 40.dp else 32.dp)
         }
-        tip(verdict)?.let { Tip(stringResource(it), look.tone, large) }
+        tip(verdict)?.let { Tip(stringResource(it), look.tone, large, onHow) }
     }
 }
 
@@ -116,7 +119,7 @@ private fun MutedPill() = Row(
 
 // Only warnings get colour and an icon, so a calm card stays calm.
 @Composable
-private fun Tip(text: String, tone: Tone, large: Boolean) {
+private fun Tip(text: String, tone: Tone, large: Boolean, onHow: (() -> Unit)?) {
     val warning = tone == Tone.Scam || tone == Tone.Suspicious
     val colors = Nod.colors.tone(tone)
     val ink = if (warning) colors.text else Nod.colors.secondary
@@ -127,6 +130,10 @@ private fun Tip(text: String, tone: Tone, large: Boolean) {
         Alignment.CenterVertically,
     ) {
         if (warning) Icon(painterResource(R.drawable.ic_info), null, Modifier.size(if (large) 18.dp else 14.dp), ink)
-        Text(text, color = ink, style = if (large) Nod.type.body else Nod.type.caption)
+        Text(text, Modifier.weight(1f), ink, style = if (large) Nod.type.body else Nod.type.caption)
+        // The bigger card stays free of links, so a stray tap can't open something.
+        if (warning && !large && onHow != null) {
+            Text(stringResource(R.string.how_it_works), Modifier.clickable(role = Role.Button, onClick = onHow), ink, style = Nod.type.caption, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
+        }
     }
 }

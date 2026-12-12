@@ -14,7 +14,7 @@ import app.nod.App
 import app.nod.MainActivity
 import app.nod.R
 import app.nod.app
-import kotlinx.coroutines.launch
+import app.nod.tag
 
 private const val Channel = "calls"
 private const val ExtraTag = "tag"
@@ -54,7 +54,7 @@ class Notices(private val app: App) {
     fun clear(number: String) = manager.cancel(number.hashCode())
 
     // One notice per number, so a persistent caller can't fill the list.
-    private fun post(number: String?, @StringRes title: Int, text: String, tap: Intent = Intent(app, MainActivity::class.java), actions: NotificationCompat.Builder.(String) -> Unit) {
+    private fun post(number: String?, @StringRes title: Int, text: String, tap: Intent = MainActivity.intent(app, number), actions: NotificationCompat.Builder.(String) -> Unit) {
         val notice = NotificationCompat.Builder(app, Channel).setSmallIcon(R.drawable.ic_notice).setColor(app.getColor(R.color.ink))
             .setContentTitle(app.getString(title)).setContentText(text).setContentIntent(open(tap)).setAutoCancel(true)
         if (number != null) notice.actions(number)
@@ -75,14 +75,8 @@ class Notices(private val app: App) {
 // Saves what the user tapped on a notice. No tag means unblock.
 class NoticeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val app = context.app
         val number = intent.data?.schemeSpecificPart ?: return
-        val tag = intent.getStringExtra(ExtraTag)
         val work = goAsync()
-        app.scope.launch {
-            if (tag == null) app.calls.untag(number) else app.calls.tag(TaggedNumber(number, Tag.valueOf(tag), System.currentTimeMillis()))
-            app.notices.clear(number)
-            work.finish()
-        }
+        context.app.tag(number, intent.getStringExtra(ExtraTag)?.let { Tag.valueOf(it) }).invokeOnCompletion { work.finish() }
     }
 }

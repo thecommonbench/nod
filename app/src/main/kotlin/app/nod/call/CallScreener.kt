@@ -4,6 +4,7 @@ import android.os.Build
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import app.nod.App
+import app.nod.Extra
 import app.nod.app
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -13,6 +14,8 @@ class CallScreener : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
         if (details.callDirection != Call.Details.DIRECTION_INCOMING) return
         val app = app
+        // Paused means Nod steps aside completely, so even blocked numbers ring.
+        if (app.prefs.paused) return respondToCall(details, response(Handling.Ring))
         val number = details.handle?.schemeSpecificPart?.let(::normalize)?.ifEmpty { null }
         app.scope.launch {
             // Android allows 5 seconds. If the phone is too slow, the call rings as if Nod weren't there.
@@ -35,7 +38,7 @@ class CallScreener : CallScreeningService() {
             calledJustNow = lastCall != null && at - lastCall in 0..RepeatWindow,
             level = app.prefs.level,
             extras = app.prefs.extras,
-            hour = LocalTime.now().hour,
+            night = Extra.QuietNights in app.prefs.extras && isNight(LocalTime.now().toSecondOfDay() / 60, app.prefs.nightFrom, app.prefs.nightUntil),
             expecting = at < app.prefs.ringUntil,
         )
         return CallRecord(number, at, verdict, handling, firstCall = lastCall == null)

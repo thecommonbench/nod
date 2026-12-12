@@ -129,7 +129,7 @@ private fun Question(call: CallRecord, number: String, time: String, more: Boole
 
 @Composable
 private fun Result(tag: Tag, onUndo: () -> Unit, onDone: () -> Unit) {
-    val safe = tag == Tag.Fine
+    val safe = !tag.blocks
     Row(Modifier.pop(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         NodFace(if (safe) Mood.Calm else Mood.Happy, 44.dp)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {

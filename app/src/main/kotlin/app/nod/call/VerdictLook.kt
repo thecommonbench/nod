@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import app.nod.R
 import app.nod.ui.Mood
 import app.nod.ui.Tone
@@ -33,4 +34,21 @@ fun displayNumber(context: Context, number: String?): String = when {
     number[0] in '6'..'9' -> "+91 ${number.take(5)} ${number.drop(5)}"
     number.startsWith("160") -> "${number.take(4)} ${number.substring(4, 7)} ${number.drop(7)}"
     else -> "${number.take(3)} ${number.substring(3, 6)} ${number.drop(6)}"
+}
+
+// Shorter than the call card's wording, so a row stays on one line. The user's own tag says more than Nod's guess.
+@Composable
+fun shortDetail(call: CallRecord, tag: Tag?) = when {
+    tag == Tag.Fine -> stringResource(R.string.detail_safe)
+    tag != null -> stringResource(R.string.you_tagged, stringResource(tag.inSentence()))
+    else -> when (call.verdict) {
+        Verdict.LikelyScam -> stringResource(R.string.detail_reported)
+        Verdict.Suspicious -> stringResource(R.string.international_number)
+        Verdict.Verified -> stringResource(R.string.detail_verified, call.number.orEmpty().take(4))
+        Verdict.Promotion -> stringResource(R.string.detail_promotion)
+        Verdict.Urgent -> stringResource(R.string.card_urgent)
+        Verdict.Safe -> stringResource(R.string.detail_safe)
+        Verdict.Blocked -> stringResource(R.string.detail_blocked)
+        Verdict.Unknown -> stringResource(if (call.firstCall) R.string.short_first_call else R.string.short_called_before)
+    }
 }

@@ -25,12 +25,20 @@ class Prefs(context: Context) {
     private val file = context.getSharedPreferences("nod", Context.MODE_PRIVATE)
 
     var setupDone by saved(file.getBoolean("setupDone", false)) { putBoolean("setupDone", it) }
+    var paused by saved(file.getBoolean("paused", false)) { putBoolean("paused", it) }
+    // Minutes after midnight: 10 pm to 7 am until the user changes it.
+    var nightFrom by saved(file.getInt("nightFrom", 22 * 60)) { putInt("nightFrom", it) }
+    var nightUntil by saved(file.getInt("nightUntil", 7 * 60)) { putInt("nightUntil", it) }
     // While this moment is ahead, the user is waiting for a call and everything rings.
     var ringUntil by saved(file.getLong("ringUntil", 0)) { putLong("ringUntil", it) }
     var theme by saved(enum(file.getString("theme", null)) ?: ThemeMode.Auto) { putString("theme", it.name) }
     var level by saved(enum(file.getString("level", null)) ?: Level.MuteScams) { putString("level", it.name) }
     var extras by saved(file.getStringSet("extras", null)?.mapNotNull { enum<Extra>(it) }?.toSet() ?: level.extras) { on ->
         putStringSet("extras", on.mapTo(mutableSetOf()) { it.name })
+    }
+
+    fun set(extra: Extra, on: Boolean) {
+        extras = if (on) extras + extra else extras - extra
     }
 
     private inline fun <reified T : Enum<T>> enum(name: String?) = enumValues<T>().find { it.name == name }

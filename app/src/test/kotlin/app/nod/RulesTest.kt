@@ -7,6 +7,7 @@ import app.nod.call.Handling.Ring
 import app.nod.call.Tag
 import app.nod.call.Verdict
 import app.nod.call.decide
+import app.nod.call.isNight
 import app.nod.call.normalize
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -24,9 +25,9 @@ class RulesTest {
         reported: Boolean = false,
         tag: Tag? = null,
         calledJustNow: Boolean = false,
-        hour: Int = 12,
+        night: Boolean = false,
         expecting: Boolean = false,
-    ) = decide(number, reported, tag, calledJustNow, level, extras, hour, expecting)
+    ) = decide(number, reported, tag, calledJustNow, level, extras, night, expecting)
 
     @Test fun `one spelling per number`() {
         listOf("+91 87654 32109", "918765432109", "08765432109", "8765432109", "0091 8765432109").forEach { assertEquals(Mobile, normalize(it)) }
@@ -53,26 +54,33 @@ class RulesTest {
         assertEquals(Ring, check(Bank, Level.MuteUnknowns).handling)
     }
 
-    @Test fun `quiet nights run from 10 pm to 7 am and spare verified lines`() {
-        listOf(22, 0, 6).forEach { assertEquals(Mute, check(Mobile, hour = it).handling) }
-        listOf(21, 7).forEach { assertEquals(Ring, check(Mobile, hour = it).handling) }
-        assertEquals(Ring, check(Bank, hour = 3).handling)
+    @Test fun `quiet nights silence unknown numbers and spare verified lines`() {
+        assertEquals(Mute, check(Mobile, night = true).handling)
+        assertEquals(Ring, check(Bank, night = true).handling)
+    }
+
+    @Test fun `nights can cross midnight or not`() {
+        val (ten, seven) = 22 * 60 to 7 * 60
+        assertEquals(listOf(true, true, true, false, false), listOf(ten, 0, seven - 1, seven, ten - 1).map { isNight(it, ten, seven) })
+        assertEquals(listOf(false, true, false), listOf(0, 13 * 60, 15 * 60).map { isNight(it, 12 * 60, 15 * 60) })
+        assertEquals(false, isNight(ten, ten, ten))
     }
 
     @Test fun `repeat calls ring even at night and keep warnings`() {
-        assertEquals(Decision(Verdict.Urgent, Ring), check(Mobile, Level.MuteUnknowns, calledJustNow = true, hour = 3))
+        assertEquals(Decision(Verdict.Urgent, Ring), check(Mobile, Level.MuteUnknowns, calledJustNow = true, night = true))
         assertEquals(Decision(Verdict.Suspicious, Ring), check(Abroad, calledJustNow = true))
         assertEquals(Decision(Verdict.Suspicious, Mute), check(Abroad, extras = emptySet(), calledJustNow = true))
     }
 
     @Test fun `waiting for a call lets all but blocked numbers ring`() {
-        listOf(Mobile, Abroad, Promo, null).forEach { assertEquals(Ring, check(it, Level.MuteUnknowns, hour = 3, expecting = true).handling) }
+        listOf(Mobile, Abroad, Promo, null).forEach { assertEquals(Ring, check(it, Level.MuteUnknowns, night = true, expecting = true).handling) }
         assertEquals(Block, check(Mobile, tag = Tag.Scam, expecting = true).handling)
     }
 
     @Test fun `tags beat every other rule`() {
         assertEquals(Decision(Verdict.Blocked, Block), check(Mobile, tag = Tag.LoanAgent, calledJustNow = true))
-        assertEquals(Decision(Verdict.Safe, Ring), check(Abroad, Level.MuteUnknowns, tag = Tag.Fine, hour = 3))
+        assertEquals(Decision(Verdict.Safe, Ring), check(Abroad, Level.MuteUnknowns, tag = Tag.Fine, night = true))
+        assertEquals(Decision(Verdict.Safe, Ring), check(Mobile, Level.MuteUnknowns, tag = Tag.Delivery))
     }
 
     @Test fun `series need the full ten digits`() {

@@ -1,7 +1,6 @@
 package app.nod.home
 
 import android.text.format.DateUtils
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,10 +50,13 @@ import app.nod.call.Verdict
 import app.nod.ui.Mood
 import app.nod.ui.Nod
 import app.nod.ui.NodFace
+import app.nod.ui.PillButton
+import app.nod.ui.Segments
 import app.nod.ui.Settle
 import app.nod.ui.SwitchLook
 import app.nod.ui.Symbol
 import app.nod.ui.Tone
+import app.nod.ui.pop
 import app.nod.ui.rise
 import app.nod.ui.shrinkOnPress
 import app.nod.ui.softShadow
@@ -71,10 +72,7 @@ fun SummaryCard(calls: List<CallRecord>, days: Int, onDays: (Int) -> Unit) = Col
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.checked_title), Modifier.weight(1f), Nod.colors.secondary, style = Nod.type.small, fontWeight = FontWeight.SemiBold)
-        Row(Modifier.background(Nod.colors.fill, RoundedCornerShape(10.dp)).padding(2.dp).selectableGroup()) {
-            Period(R.string.days_7, days == 7) { onDays(7) }
-            Period(R.string.days_30, days == 30) { onDays(30) }
-        }
+        Segments(listOf(R.string.days_7, R.string.days_30), if (days == 7) 0 else 1) { onDays(if (it == 0) 7 else 30) }
     }
     val scams = calls.count { it.verdict == Verdict.LikelyScam }
     val suspicious = calls.count { it.verdict == Verdict.Suspicious }
@@ -95,14 +93,16 @@ fun SummaryCard(calls: List<CallRecord>, days: Int, onDays: (Int) -> Unit) = Col
 }
 
 @Composable
-private fun Period(@StringRes label: Int, on: Boolean, onPick: () -> Unit) = Text(
-    stringResource(label),
-    Modifier.background(if (on) Nod.colors.surface else Nod.colors.fill, RoundedCornerShape(8.dp))
-        .selectable(on, null, null, role = Role.RadioButton, onClick = onPick).padding(horizontal = 10.dp, vertical = 5.dp),
-    if (on) Nod.colors.text else Nod.colors.secondary,
-    style = Nod.type.caption,
-    fontWeight = FontWeight.SemiBold,
-)
+fun PausedCard(onResume: () -> Unit) = Column(
+    Modifier.pop().padding(start = 12.dp, top = 8.dp, end = 12.dp).background(Nod.colors.surface, Card).fillMaxWidth().padding(16.dp),
+    Arrangement.spacedBy(12.dp),
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(R.string.paused_title), fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.paused_text), color = Nod.colors.secondary, style = Nod.type.small)
+    }
+    PillButton(stringResource(R.string.resume), onResume, Modifier.fillMaxWidth())
+}
 
 @Composable
 fun WaitingCard(prefs: Prefs) {

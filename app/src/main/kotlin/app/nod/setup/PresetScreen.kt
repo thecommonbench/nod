@@ -73,7 +73,7 @@ fun PresetScreen(prefs: Prefs, onBack: () -> Unit, onDone: () -> Unit) = Screen(
     // Rows have no gap because each 40dp chip already sits in a 48dp touch area.
     FlowRow(Modifier.rise(4).padding(horizontal = 24.dp), Arrangement.spacedBy(8.dp)) {
         Extra.entries.forEach { extra ->
-            ExtraChip(extra, extra in prefs.extras) { prefs.extras = if (it) prefs.extras + extra else prefs.extras - extra }
+            ExtraChip(extra, extra in prefs.extras) { prefs.set(extra, it) }
         }
     }
 }

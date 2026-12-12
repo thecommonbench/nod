@@ -7,8 +7,8 @@ enum class Verdict { LikelyScam, Suspicious, Verified, Promotion, Unknown, Urgen
 
 enum class Handling { Ring, Mute, Block }
 
-// What the user said after a call. Everything except Fine blocks the number.
-enum class Tag { Scam, Telemarketer, LoanAgent, Delivery, Fine }
+// What the user said after a call. Deliveries keep ringing, because people want those calls.
+enum class Tag(val blocks: Boolean) { Scam(true), Telemarketer(true), LoanAgent(true), Delivery(false), Fine(false) }
 
 data class Decision(val verdict: Verdict, val handling: Handling)
 
@@ -26,6 +26,9 @@ fun normalize(raw: String): String {
     }
 }
 
+// Times are minutes after midnight, and the night may run past it. Equal times mean no night at all.
+fun isNight(minute: Int, from: Int, until: Int) = (minute - from).mod(1440) < (until - from).mod(1440)
+
 // The number is normalized, or null when the caller hid it.
 fun decide(
     number: String?,
@@ -34,11 +37,10 @@ fun decide(
     calledJustNow: Boolean,
     level: Level,
     extras: Set<Extra>,
-    hour: Int,
+    night: Boolean,
     expecting: Boolean,
 ): Decision {
-    if (tag == Tag.Fine) return Decision(Verdict.Safe, Handling.Ring)
-    if (tag != null) return Decision(Verdict.Blocked, Handling.Block)
+    if (tag != null) return if (tag.blocks) Decision(Verdict.Blocked, Handling.Block) else Decision(Verdict.Safe, Handling.Ring)
     val verdict = when {
         number == null -> Verdict.Unknown
         reported -> Verdict.LikelyScam
@@ -53,7 +55,6 @@ fun decide(
     }
     // The user is waiting for a call and said so, which outranks every way of muting.
     if (expecting) return Decision(verdict, Handling.Ring)
-    val night = Extra.QuietNights in extras && (hour >= 22 || hour < 7)
     val mute = when (verdict) {
         // TRAI doesn't allow apps to treat these as spam, and a bank's fraud alert can come at any hour.
         Verdict.Verified -> false

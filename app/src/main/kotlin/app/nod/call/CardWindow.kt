@@ -18,6 +18,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.nod.App
 import app.nod.Extra
+import app.nod.MainActivity
 import app.nod.ui.NodTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -39,10 +40,17 @@ class CardWindow(private val app: App) {
         hide()
         if (!Settings.canDrawOverlays(app)) return
         val owner = CardOwner()
+        // A sample call has no details to show.
+        val onHow = if (sample) null else {
+            {
+                hide()
+                app.startActivity(MainActivity.intent(app, call.number))
+            }
+        }
         val view = ComposeView(app).apply {
             setViewTreeLifecycleOwner(owner)
             setViewTreeSavedStateRegistryOwner(owner)
-            setContent { NodTheme(app.prefs.theme) { CallCard(call, large = Extra.BigLabels in app.prefs.extras) } }
+            setContent { NodTheme(app.prefs.theme) { CallCard(call, large = Extra.BigLabels in app.prefs.extras, onHow) } }
         }
         val flags = LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_SHOW_WHEN_LOCKED
         val params = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, LayoutParams.TYPE_APPLICATION_OVERLAY, flags, PixelFormat.TRANSLUCENT)

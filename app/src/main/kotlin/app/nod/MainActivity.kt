@@ -1,9 +1,13 @@
 package app.nod
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,28 +15,59 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.nod.call.CallerScreen
+import app.nod.call.normalize
+import app.nod.guide.AskScreen
+import app.nod.guide.Guide
+import app.nod.guide.GuideScreen
 import app.nod.home.HomeScreen
+import app.nod.settings.NumbersScreen
+import app.nod.settings.SettingsScreen
 import app.nod.setup.Onboarding
 import app.nod.setup.PermissionScreen
 import app.nod.setup.nextPermission
 import app.nod.ui.Nod
 import app.nod.ui.NodTheme
+import app.nod.ui.push
+import java.io.Serializable
+
+// Serializable so the open screens survive rotation and Android closing the app in the background.
+sealed interface Page : Serializable {
+    data object Home : Page
+    data object Settings : Page
+    data object Numbers : Page
+    data object Ask : Page
+    data class Read(val guide: Guide) : Page
+    data class Caller(val number: String) : Page
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { NodTheme(app.prefs.theme) { Root(app) } }
+        val caller = intent.data?.schemeSpecificPart?.let { Page.Caller(normalize(it)) }
+        setContent { NodTheme(app.prefs.theme) { Root(app, listOfNotNull(Page.Home, caller)) } }
+    }
+
+    companion object {
+        // Starts afresh, so the details open on top of Home whatever was on screen before.
+        fun intent(context: Context, number: String?) = Intent(context, MainActivity::class.java)
+            .setData(number?.let { "tel:$it".toUri() }).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 }
 
 // Setup runs once. After that only a missing permission stands between opening the app and Home.
 @Composable
-private fun Root(app: App) {
+private fun Root(app: App, start: List<Page>) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(nextPermission(context) == null) }
     LifecycleResumeEffect(Unit) {
@@ -43,8 +78,34 @@ private fun Root(app: App) {
         when {
             !app.prefs.setupDone -> Onboarding(app.prefs, onFinish = { app.prefs.setupDone = true })
             !allowed -> PermissionScreen(onDone = { allowed = true })
-            // Milestone 5 adds the Settings and "Is it a scam?" screens behind these.
-            else -> HomeScreen(app, onSettings = {}, onAsk = {})
+            else -> Pages(app, start)
+        }
+    }
+}
+
+@Composable
+private fun Pages(app: App, start: List<Page>) {
+    var open by rememberSaveable { mutableStateOf(start) }
+    // Keeps each screen's scroll position while another one covers it.
+    val kept = rememberSaveableStateHolder()
+    val go = { page: Page -> open += page }
+    val back = {
+        kept.removeState(open.last().toString())
+        open = open.dropLast(1)
+    }
+    BackHandler(open.size > 1, back)
+    val distance = with(LocalDensity.current) { 24.dp.roundToPx() }
+    AnimatedContent(open, transitionSpec = { push(targetState.size > initialState.size, distance) }, contentKey = { it.last() }) { pages ->
+        val page = pages.last()
+        kept.SaveableStateProvider(page.toString()) {
+            when (page) {
+                Page.Home -> HomeScreen(app, go)
+                Page.Settings -> SettingsScreen(app, go, back)
+                Page.Numbers -> NumbersScreen(app, go, back)
+                Page.Ask -> AskScreen(go, back)
+                is Page.Read -> GuideScreen(page.guide, back)
+                is Page.Caller -> CallerScreen(app, page.number, go, back)
+            }
         }
     }
 }
