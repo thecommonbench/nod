@@ -47,9 +47,9 @@ class SyncTest {
         val file = File.createTempFile("numbers", null).apply { deleteOnExit() }
         val list = NumberList(file)
         assertEquals(false, "8765432109" in list)
-        val numbers = listOf(12025550123, 447700900123, 917012388812, 918765432109, 919820145210)
+        val numbers = listOf(12025550123, 447700900123, 917012388812, 918765432109, 919876543210)
         list.replace(ByteBuffer.allocate(numbers.size * 8).apply { numbers.forEach(::putLong) }.array())
-        listOf("+12025550123", "+447700900123", "7012388812", "8765432109", "9820145210").forEach { assertEquals(it, true, it in list) }
+        listOf("+12025550123", "+447700900123", "7012388812", "8765432109", "9876543210").forEach { assertEquals(it, true, it in list) }
         listOf("8765432100", "+918", "+1", "9999999999", "+12025550124").forEach { assertEquals(it, false, it in list) }
     }
 

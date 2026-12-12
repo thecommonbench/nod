@@ -41,7 +41,7 @@ fun ReadyScreen(onDone: () -> Unit) = Screen(
         }
         val card = RoundedCornerShape(20.dp)
         Box(Modifier.softShadow(card, 16.dp).background(Nod.colors.surface, card).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-            CallRow(R.drawable.ic_airplane_tilt_fill, Tone.Suspicious, "+44 7700 900123", stringResource(R.string.suspicious), stringResource(R.string.international_number))
+            CallRow(R.drawable.ic_airplane_tilt_fill, Tone.Suspicious, "+44 7700 ••••••", stringResource(R.string.suspicious), stringResource(R.string.international_number))
         }
     }
 }
