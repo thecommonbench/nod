@@ -69,11 +69,11 @@ class CallService : InCallService() {
     @Deprecated("The newer calls need Android 14")
     @Suppress("DEPRECATION")
     override fun onCallAudioStateChanged(state: CallAudioState) {
-        if (Build.VERSION.SDK_INT >= 34) return
-        line.routes = listOf(CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_WIRED_HEADSET, CallAudioState.ROUTE_BLUETOOTH, CallAudioState.ROUTE_SPEAKER)
-            .filter { state.supportedRouteMask and it != 0 }.map { CallRoute(it.toString(), it) }
-        line.route = line.routes.firstOrNull { it.type == state.route }
         line.muted = state.isMuted
+        // Android 14 has newer calls for this, but may only make them once the sound moves, so a call needs this one to start from.
+        if (endpoints.isEmpty()) line.routes = listOf(CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_WIRED_HEADSET, CallAudioState.ROUTE_BLUETOOTH, CallAudioState.ROUTE_SPEAKER)
+            .filter { state.supportedRouteMask and it != 0 }.map { CallRoute(it.toString(), it) }
+        if (endpoints.isEmpty() || line.route == null) line.route = line.routes.firstOrNull { it.type == state.route }
         refresh()
     }
 
@@ -87,6 +87,8 @@ class CallService : InCallService() {
     override fun onAvailableCallEndpointsChanged(availableEndpoints: List<CallEndpoint>) {
         endpoints = availableEndpoints
         line.routes = endpoints.map { it.toRoute() }
+        line.route = line.routes.find { it.id == line.route?.id } ?: line.routes.find { it.type == line.route?.type } ?: line.route
+        refresh()
     }
 
     override fun onMuteStateChanged(isMuted: Boolean) {
@@ -107,10 +109,10 @@ class CallService : InCallService() {
 
     @Suppress("DEPRECATION")
     fun routeTo(route: CallRoute) {
-        if (Build.VERSION.SDK_INT < 34) {
+        val endpoint = endpoints.firstOrNull { Build.VERSION.SDK_INT >= 34 && it.identifier.toString() == route.id }
+        if (Build.VERSION.SDK_INT < 34 || endpoint == null) {
             setAudioRoute(route.type)
         } else {
-            val endpoint = endpoints.firstOrNull { it.identifier.toString() == route.id } ?: return
             requestCallEndpointChange(endpoint, mainExecutor, object : OutcomeReceiver<Void, CallEndpointException> {
                 override fun onResult(result: Void?) {}
                 override fun onError(error: CallEndpointException) {}
@@ -135,7 +137,8 @@ class CallService : InCallService() {
     @Suppress("DEPRECATION")
     private fun refresh() {
         notices.show(line)
-        val atEar = line.ongoing != null && line.route?.type == CallAudioState.ROUTE_EARPIECE
+        // A call nobody has placed elsewhere is at the ear.
+        val atEar = line.ongoing != null && (line.route == null || line.route?.type == CallAudioState.ROUTE_EARPIECE)
         if (atEar && !near.isHeld) near.acquire()
         if (!atEar && near.isHeld) near.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
