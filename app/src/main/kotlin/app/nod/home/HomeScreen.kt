@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -72,9 +73,8 @@ import app.nod.setup.title
 import app.nod.ui.CallRow
 import app.nod.ui.Field
 import app.nod.ui.GroupTitle
-import app.nod.ui.Mood
 import app.nod.ui.Nod
-import app.nod.ui.NodFace
+import app.nod.ui.NodLogo
 import app.nod.ui.Tone
 import app.nod.ui.rise
 import java.time.ZoneId
@@ -108,7 +108,7 @@ fun HomeScreen(app: App, go: (Page) -> Unit) {
     val byDays = { calls: List<CallRecord>, scope: LazyListScope -> calls.byDay(ZoneId.systemDefault()).forEach { (_, group) -> scope.day(context, group, tagOf, go) } }
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column {
-            if (searching) SearchBar(query, closeSearch) else Header(prefs, history.isEmpty(), onSearch = { searching = true }, onSettings = { go(Page.Settings) })
+            if (searching) SearchBar(query, closeSearch) else Header(prefs, onSearch = { searching = true }, onSettings = { go(Page.Settings) })
             val typed = query.text.toString()
             // The bottom space lets the last call scroll clear of Ask Nod.
             LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 96.dp)) {
@@ -131,18 +131,18 @@ fun HomeScreen(app: App, go: (Page) -> Unit) {
                 }
             }
         }
-        if (!searching) AskNod(list, caughtToday = history.any { it.risky && it.at > now - DateUtils.DAY_IN_MILLIS }, { go(Page.Ask) }, Modifier.align(Alignment.BottomEnd))
+        if (!searching) AskNod(list, { go(Page.Ask) }, Modifier.align(Alignment.BottomEnd))
     }
 }
 
 @Composable
-private fun Header(prefs: Prefs, firstDay: Boolean, onSearch: () -> Unit, onSettings: () -> Unit) = Row(
+private fun Header(prefs: Prefs, onSearch: () -> Unit, onSettings: () -> Unit) = Row(
     Modifier.heightIn(min = 64.dp).padding(start = 20.dp, top = 8.dp, end = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    NodFace(if (prefs.paused) Mood.Sad else if (firstDay) Mood.Suspicious else Mood.Calm, 40.dp)
-    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-        Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, style = Nod.type.title)
+    Column(Modifier.weight(1f)) {
+        // The logo has room at its sides for the letters to move, so it is pulled back into line with the text.
+        NodLogo(36.dp, Modifier.offset(x = (-8).dp).semantics { heading() })
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
             val on = Nod.colors.tone(Tone.Verified)
             val (halo, dot) = if (prefs.paused) Nod.colors.off to Nod.colors.ring else on.tint to on.icon

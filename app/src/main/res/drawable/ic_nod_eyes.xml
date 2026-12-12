@@ -1,6 +1,0 @@
-<!-- Launchers crop to the middle two thirds, so the 32-unit face sits inside a 48-unit canvas. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="48" android:viewportHeight="48">
-    <group android:translateX="8" android:translateY="8">
-        <path android:fillColor="#FFFFFF" android:pathData="M8.8,13.6a2.6,2.6 0 0 1 5.2,0v4.8a2.6,2.6 0 0 1 -5.2,0zM18,13.6a2.6,2.6 0 0 1 5.2,0v4.8a2.6,2.6 0 0 1 -5.2,0z" />
-    </group>
-</vector>

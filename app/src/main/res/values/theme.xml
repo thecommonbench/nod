@@ -2,6 +2,7 @@
     <!-- Painted before Compose starts, so it must equal NodColors.background to avoid a flash. -->
     <color name="window">#F6F7F9</color>
     <color name="ink">#0B0C0E</color>
+    <color name="cream">#FFF4DF</color>
     <style name="Theme.Nod" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
     </style>

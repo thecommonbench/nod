@@ -109,7 +109,7 @@ private fun Protection(prefs: Prefs) = Card(Modifier.rise(0), gap = 14.dp) {
         Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,
     ) {
-        NodFace(if (on) Mood.Calm else Mood.Sad, 44.dp)
+        NodFace(Mood.Calm, 44.dp)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.protection), color = Nod.colors.secondary, style = Nod.type.caption, fontWeight = FontWeight.SemiBold)
             Text(stringResource(if (on) prefs.level.title() else R.string.paused), style = Nod.type.title)

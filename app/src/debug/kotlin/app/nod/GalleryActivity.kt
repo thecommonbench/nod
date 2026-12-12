@@ -29,6 +29,7 @@ import app.nod.ui.CallRow
 import app.nod.ui.Mood
 import app.nod.ui.Nod
 import app.nod.ui.NodFace
+import app.nod.ui.NodLogo
 import app.nod.ui.NodTheme
 import app.nod.ui.Tone
 
@@ -72,14 +73,7 @@ private fun Gallery(prefs: Prefs) = Column(
                 }
             }
         }
-        Row(
-            Modifier.clip(RoundedCornerShape(20.dp)).background(Nod.colors.raised).padding(12.dp),
-            Arrangement.spacedBy(10.dp),
-            Alignment.CenterVertically,
-        ) {
-            NodFace(Mood.Calm, 32.dp, onRaised = true)
-            Text("Ask Nod", color = Nod.colors.onRaised, fontWeight = FontWeight.SemiBold)
-        }
+        NodLogo(56.dp)
     }
     Card {
         Text("Display 28 ₹ Nod", style = Nod.type.display)

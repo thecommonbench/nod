@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -47,9 +48,9 @@ import app.nod.Prefs
 import app.nod.R
 import app.nod.call.CallRecord
 import app.nod.call.Verdict
-import app.nod.ui.Mood
+import app.nod.ui.LogoBaseline
 import app.nod.ui.Nod
-import app.nod.ui.NodFace
+import app.nod.ui.NodLogo
 import app.nod.ui.PillButton
 import app.nod.ui.Segments
 import app.nod.ui.Settle
@@ -60,6 +61,7 @@ import app.nod.ui.pop
 import app.nod.ui.rise
 import app.nod.ui.shrinkOnPress
 import app.nod.ui.softShadow
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 private const val WaitMillis = 2 * DateUtils.HOUR_IN_MILLIS
@@ -194,19 +196,11 @@ fun NoCalls(onSample: () -> Unit) = Column(
     }
 }
 
-// Slides up when Home opens, and shrinks to the face while the list scrolls down so it covers less.
+// Slides up when Home opens, and shrinks to the logo while the list scrolls down so it covers less.
 @Composable
-fun AskNod(list: LazyListState, caughtToday: Boolean, onClick: () -> Unit, modifier: Modifier) {
+fun AskNod(list: LazyListState, onClick: () -> Unit, modifier: Modifier) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(shown) { shown.animateTo(1f, tween(500, 350, Settle)) }
-    var mood by remember { mutableStateOf(Mood.Calm) }
-    LaunchedEffect(caughtToday) {
-        if (!caughtToday) return@LaunchedEffect
-        delay(1_200)
-        mood = Mood.OnGuard
-        delay(4_200)
-        mood = Mood.Calm
-    }
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(18.dp)
     val label = stringResource(R.string.ask_nod)
@@ -218,9 +212,17 @@ fun AskNod(list: LazyListState, caughtToday: Boolean, onClick: () -> Unit, modif
             .clickable(source, null, role = Role.Button, onClick = onClick).semantics { contentDescription = label }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NodFace(mood, 32.dp, onRaised = true, nods = false)
-        AnimatedVisibility(!(list.lastScrolledForward && list.canScrollBackward)) {
-            Text(label, Modifier.padding(start = 10.dp, end = 10.dp), Nod.colors.onRaised, fontWeight = FontWeight.SemiBold)
-        }
+        // The logo stands in for the name, which Tamil puts first and English last.
+        val (before, after) = label.split(stringResource(R.string.app_name))
+        val open = !(list.lastScrolledForward && list.canScrollBackward)
+        AskText(before, open, Modifier.alignByBaseline().padding(start = 8.dp, end = 4.dp))
+        NodLogo(28.dp, Modifier.alignBy { (it.measuredHeight * LogoBaseline).roundToInt() }.clearAndSetSemantics {}, Nod.colors.onRaised, rare = true)
+        AskText(after, open, Modifier.alignByBaseline().padding(start = 2.dp, end = 8.dp))
     }
+}
+
+
+@Composable
+private fun RowScope.AskText(text: String, open: Boolean, modifier: Modifier) {
+    if (text.isNotEmpty()) AnimatedVisibility(open, modifier) { Text(text.trim(), color = Nod.colors.onRaised, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }

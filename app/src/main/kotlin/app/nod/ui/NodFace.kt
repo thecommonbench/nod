@@ -1,6 +1,8 @@
 package app.nod.ui
 
-import android.animation.ValueAnimator
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -11,98 +13,132 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.util.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.nod.R
+import app.nod.app
 
-// All geometry uses the logo's own 32-unit grid, so numbers match design/brand/faces.html.
+// The face is drawn on a 32-unit grid.
 private const val Grid = 32f
 private val Middle = Offset(16f, 16f)
-private val Neck = Offset(16f, 12.8f)
-private val HappyEye = path("M8.8 14.2c.6-4 5.2-4 5.8 0")
-private val Smile = path("M11.4 20.2c1.4 2.1 3 3.1 4.6 3.1s3.2-1 4.6-3.1")
-private val Frown = path("M13.2 24.4c.8-1 1.7-1.5 2.8-1.5s2 .5 2.8 1.5")
+private val EyeLine = Offset(16f, 15f)
+private val Chin = Offset(16f, 30f)
+private val HappyEye = path("M7.6 17.4c.9-5.4 6-5.4 6.9 0")
+
+// The logo has its own grid: n, a dot for the o, and d. The letters leave the middle so they can slide apart.
+private val LogoGrid = Size(36f, 24f)
+
+// Where the letters stand, for lining the logo up with text beside it.
+const val LogoBaseline = 21.2f / 24
+
+private val N = path("M6.4 20V12.4M6.4 15.2C6.4 13.2 7.6 12.3 9.1 12.3S11.8 13.2 11.8 15.2V20")
+private val D = path("M30.8 7.2V20M30.8 16.4A3.5 3.5 0 1 1 23.8 16.4A3.5 3.5 0 1 1 30.8 16.4Z")
 
 private fun path(svg: String) = PathParser().parsePathString(svg).toPath()
 
 // Equal poses don't redraw, so a resting face costs no drawing. The loop stops when the screen isn't visible.
 @Composable
-private fun animatedPose(mood: Mood, nods: Boolean): State<Pose> {
+private fun animatedPose(key: Any, rest: Pose, at: (Long) -> Pose): State<Pose> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val pose = remember(mood) { mutableStateOf(if (ValueAnimator.areAnimatorsEnabled()) poseAt(mood, 0, 0, nods) else Pose()) }
+    val pose = remember(key) { mutableStateOf(at(0)) }
     LaunchedEffect(pose, lifecycle) {
+        // Not ValueAnimator.areAnimatorsEnabled(): it can say no on phones where the setting was never touched.
+        val motion = coroutineContext[MotionDurationScale]
         val born = withInfiniteAnimationFrameMillis { it }
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (ValueAnimator.areAnimatorsEnabled()) withInfiniteAnimationFrameMillis { pose.value = poseAt(mood, it, it - born, nods) }
-            pose.value = Pose()
+            while (motion?.scaleFactor != 0f) withInfiniteAnimationFrameMillis { pose.value = at(it - born) }
+            pose.value = rest
         }
     }
     return pose
 }
 
 // Decorative: the text beside the face always says the same thing, so TalkBack skips it.
-// Without nods, a calm face glances up once and then only blinks.
-// Set onRaised when the face sits on a raised button, where its colours swap to stay visible.
+// While protection is paused every face is sad and grey, wherever it is.
 @Composable
-fun NodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, onRaised: Boolean = false, nods: Boolean = true) {
-    val colors = Nod.colors
-    val face = if (onRaised) colors.onRaised else colors.raised
-    val eyes = if (onRaised) colors.raised else colors.onRaised
-    val pose by animatedPose(mood, nods)
-    Canvas(modifier.size(size)) {
-        scale(this.size.width / Grid, Offset.Zero) {
-            drawRoundRect(face, size = Size(Grid, Grid), cornerRadius = CornerRadius(10f))
+fun NodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
+    val paused = LocalContext.current.app.prefs.paused
+    val shown = if (paused) Mood.Sad else mood
+    val pose by animatedPose(shown, Pose()) { poseAt(shown, it) }
+    val color by animateColorAsState(if (paused) Nod.colors.brandOff else Nod.colors.brand)
+    Canvas(modifier.size(size)) { scale(this.size.width / Grid, Offset.Zero) { drawFace(shown, pose, color) } }
+}
+
+// The name, whose o is a plain dot most of the time and now and then turns into the face. It stays a sad face while paused.
+@Composable
+fun NodLogo(height: Dp, modifier: Modifier = Modifier, letters: Color = Nod.colors.text, rare: Boolean = false) {
+    val name = stringResource(R.string.app_name)
+    val paused = LocalContext.current.app.prefs.paused
+    val pose by animatedPose(paused, Pose(awake = if (paused) 1f else 0f)) {
+        if (!paused) logoPoseAt(it, rare) else if (rare) Pose() else poseAt(Mood.Sad, it)
+    }
+    // Keeps the face from popping in or out when protection is switched.
+    val held by animateFloatAsState(if (paused) 1f else 0f, tween(400))
+    val color by animateColorAsState(if (paused) Nod.colors.brandOff else Nod.colors.brand)
+    Canvas(modifier.size(height * LogoGrid.width / LogoGrid.height, height).semantics { contentDescription = name }) {
+        val awake = maxOf(pose.awake, held)
+        scale(size.height / LogoGrid.height, Offset.Zero) {
+            val line = Stroke(2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            translate(-3.6f * awake) { drawPath(N, letters, style = line) }
+            translate(3.6f * awake) { drawPath(D, letters, style = line) }
+            // The dot rests just below the line and rises as it grows.
+            val radius = lerp(3.6f, 7.2f, awake)
             withTransform({
-                translate(pose.x, pose.y)
-                rotate(pose.tilt, Neck)
-                scale(1f, pose.squash, Middle)
-            }) { drawFeatures(mood, pose, face, eyes) }
+                translate(18f - radius, lerp(17.6f, 13.6f, awake) - radius)
+                scale(radius * 2 / Grid, Offset.Zero)
+            }) { drawFace(if (paused) Mood.Sad else Mood.Calm, pose.copy(eyesOpen = pose.eyesOpen * awake), color) }
         }
     }
 }
 
-private fun DrawScope.drawFeatures(mood: Mood, pose: Pose, face: Color, eyes: Color) {
+private fun DrawScope.drawFace(mood: Mood, pose: Pose, color: Color) = withTransform({
+    translate(top = pose.y)
+    rotate(pose.tilt, Chin)
+}) {
+    drawCircle(color, Grid / 2, Middle)
     // The face is symmetric, so the right eye is the left one mirrored.
-    for (side in listOf(1f, -1f)) scale(side, 1f, Middle) {
+    for (side in listOf(1f, -1f)) withTransform({
+        translate(pose.look)
+        scale(side, pose.eyesOpen, EyeLine)
+    }) {
         when (mood) {
-            Mood.Calm, Mood.Suspicious -> scale(1f, pose.eyesOpen, Middle) { drawEye(eyes, Offset(8.8f, 11f), Size(5.2f, 10f)) }
+            Mood.Calm, Mood.Suspicious -> drawEye(Offset(8.4f, 9.8f), Size(5.4f, 10.4f))
             Mood.OnGuard -> {
-                drawEye(eyes, Offset(8.5f, 11.4f), Size(5.8f, 10f))
-                drawLid(face, Offset(11.4f, 14.4f), 30f)
+                drawEye(Offset(7.8f, 10.4f), Size(6.2f, 10f))
+                drawLid(color, Offset(11f, 14f), 26f)
             }
             Mood.Sad -> {
-                drawEye(eyes, Offset(9.2f, 12.8f), Size(5.2f, 7.6f))
-                drawLid(face, Offset(11.8f, 14.9f), -22f)
+                drawEye(Offset(8.2f, 13f), Size(5.6f, 9f))
+                drawLid(color, Offset(11f, 16f), -22f)
             }
-            Mood.Happy -> drawPath(HappyEye, eyes, style = Stroke(3.2f, cap = StrokeCap.Round))
+            Mood.Happy -> drawPath(HappyEye, Color.White, style = Stroke(3.2f, cap = StrokeCap.Round))
         }
     }
-    if (mood == Mood.Sad) drawMouth(Frown, eyes, 2.2f, pose.mouth)
-    if (mood == Mood.Happy) drawMouth(Smile, eyes, 2.8f, pose.mouth)
 }
 
-private fun DrawScope.drawEye(color: Color, at: Offset, size: Size) = drawRoundRect(color, at, size, CornerRadius(size.width / 2))
+private fun DrawScope.drawEye(at: Offset, size: Size) = drawRoundRect(Color.White, at, size, CornerRadius(size.width / 2))
 
 // A lid is a face-coloured block that cuts the top off an eye; its bottom centre is the pivot.
 private fun DrawScope.drawLid(color: Color, pivot: Offset, degrees: Float) =
-    rotate(degrees, pivot) { drawRect(color, pivot - Offset(6f, 9f), Size(12f, 9f)) }
-
-private fun DrawScope.drawMouth(path: Path, color: Color, width: Float, drawn: Float) {
-    val measure = PathMeasure().apply { setPath(path, false) }
-    val part = Path().also { measure.getSegment(0f, measure.length * drawn, it) }
-    drawPath(part, color, style = Stroke(width, cap = StrokeCap.Round))
-}
+    rotate(degrees, pivot) { drawRect(color, pivot - Offset(5f, 5f), Size(10f, 5f)) }

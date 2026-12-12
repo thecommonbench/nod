@@ -2,7 +2,6 @@ package app.nod.ui
 
 import androidx.compose.animation.core.Ease
 import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.Easing
 import androidx.compose.ui.util.lerp
 
@@ -10,12 +9,14 @@ enum class Mood { Calm, Suspicious, OnGuard, Sad, Happy }
 
 // The defaults are the resting face, shown when the phone asks for reduced motion.
 internal data class Pose(
-    val x: Float = 0f,
+    // These move the whole head.
     val y: Float = 0f,
     val tilt: Float = 0f,
+    // These move only what is on it.
+    val look: Float = 0f,
     val eyesOpen: Float = 1f,
-    val squash: Float = 1f,
-    val mouth: Float = 1f,
+    // In the logo, 0 is the plain dot and 1 is the face.
+    val awake: Float = 1f,
 )
 
 // Plays CSS-style keyframes (fraction of the period to value, from 0 to 1) at one moment in time.
@@ -27,34 +28,42 @@ internal fun track(millis: Long, period: Int, easing: Easing, vararg keys: Pair<
     return lerp(from, to, easing.transform((at - start) / (end - start)))
 }
 
-// Loops follow the shared clock so every face on screen moves in step; one-off moves follow the face's own age.
-internal fun poseAt(mood: Mood, clock: Long, age: Long, nods: Boolean = true) = when (mood) {
-    Mood.Calm if !nods -> Pose(
-        y = track((age - 900).coerceIn(0, 1199), 1200, EaseInOut, 0f to 0f, .35f to -2.4f, .7f to -2.4f, 1f to 0f),
-        eyesOpen = blink(clock),
-    )
+// Moves start soon after a face appears, so they are seen even on a short visit.
+internal fun poseAt(mood: Mood, age: Long) = when (mood) {
     Mood.Calm -> Pose(
-        y = track(clock, 9000, EaseInOut, 0f to 0f, .84f to 0f, .88f to 2f, .92f to -.5f, .95f to 1f, 1f to 0f),
-        tilt = track(clock, 9000, EaseInOut, 0f to 0f, .84f to 0f, .88f to -3f, .92f to 0f, 1f to 0f),
-        eyesOpen = blink(clock),
+        y = track(age, 5000, EaseInOut, 0f to 0f, .1f to 0f, .17f to 3.2f, .24f to -.8f, .31f to 2.2f, .4f to 0f, 1f to 0f),
+        tilt = track(age, 5000, EaseInOut, 0f to 0f, .1f to 0f, .17f to -7f, .24f to 0f, .31f to -4f, .4f to 0f, 1f to 0f),
+        eyesOpen = track(age, 5000, Ease, 0f to 1f, .66f to 1f, .7f to .1f, .74f to 1f, 1f to 1f),
     )
     Mood.Suspicious -> Pose(
-        x = track(clock, 3600, EaseInOut, 0f to 0f, .1f to 0f, .2f to -3.4f, .42f to -3.4f, .54f to 3.4f, .78f to 3.4f, .88f to 0f, 1f to 0f),
+        tilt = track(age, 3600, EaseInOut, 0f to 0f, .1f to 0f, .2f to -5f, .42f to -5f, .54f to 5f, .78f to 5f, .88f to 0f, 1f to 0f),
+        look = track(age, 3600, EaseInOut, 0f to 0f, .1f to 0f, .2f to -3.4f, .42f to -3.4f, .54f to 3.4f, .78f to 3.4f, .88f to 0f, 1f to 0f),
     )
+    // Shakes its head, as if to say no.
     Mood.OnGuard -> Pose(
-        x = track(clock, 2800, EaseInOut, 0f to 0f, .7f to 0f, .74f to -.8f, .78f to .8f, .82f to -.5f, .86f to 0f, 1f to 0f),
-        squash = track(clock, 2800, EaseInOut, 0f to 1f, .7f to 1f, .74f to .92f, .78f to .92f, .82f to 1f, 1f to 1f),
+        tilt = track(age, 2800, EaseInOut, 0f to 0f, .2f to 0f, .28f to -6f, .36f to 6f, .44f to -4f, .52f to 0f, 1f to 0f),
+        eyesOpen = track(age, 2800, EaseInOut, 0f to 1f, .2f to 1f, .28f to .75f, .44f to .75f, .56f to 1f, 1f to 1f),
     )
     Mood.Sad -> Pose(
-        y = track(clock, 4400, EaseInOut, 0f to 0f, .45f to 1.2f, .75f to 1.2f, 1f to 0f),
-        mouth = mouthDrawn(age, 800),
+        y = track(age, 4400, EaseInOut, 0f to 0f, .4f to 2.4f, .7f to 2.4f, 1f to 0f),
+        tilt = track(age, 4400, EaseInOut, 0f to 0f, .4f to 6f, .7f to 6f, 1f to 0f),
     )
     Mood.Happy -> Pose(
-        y = track(age.coerceAtMost(1599), 1600, EaseInOut, 0f to 0f, .2f to -1.6f, .38f to .4f, .55f to 0f, 1f to 0f),
-        mouth = mouthDrawn(age, 600),
+        y = track(age, 4000, EaseInOut, 0f to 0f, .1f to -3.4f, .19f to .8f, .28f to -1.6f, .36f to 0f, 1f to 0f),
     )
 }
 
-private fun blink(clock: Long) = track(clock, 6000, Ease, 0f to 1f, .93f to 1f, .96f to .12f, 1f to 1f)
-
-private fun mouthDrawn(age: Long, duration: Int) = EaseOut.transform(((age - 300f) / duration).coerceIn(0f, 1f))
+// The logo's dot wakes up as a face, nods twice, blinks and becomes a dot again. A rare logo only looks out for a moment.
+internal fun logoPoseAt(age: Long, rare: Boolean) = if (rare) {
+    Pose(
+        eyesOpen = track(age, 20_000, Ease, 0f to 1f, .94f to 1f, .95f to .1f, .96f to 1f, 1f to 1f),
+        awake = track(age, 20_000, EaseInOut, 0f to 0f, .9f to 0f, .925f to 1f, .97f to 1f, 1f to 0f),
+    )
+} else {
+    Pose(
+        y = track(age, 7000, EaseInOut, 0f to 0f, .19f to 0f, .25f to 5f, .31f to -1.5f, .37f to 4f, .44f to 0f, 1f to 0f),
+        tilt = track(age, 7000, EaseInOut, 0f to 0f, .19f to 0f, .25f to -8f, .31f to 0f, .37f to -5f, .44f to 0f, 1f to 0f),
+        eyesOpen = track(age, 7000, Ease, 0f to 1f, .52f to 1f, .55f to .1f, .58f to 1f, 1f to 1f),
+        awake = track(age, 7000, EaseInOut, 0f to 0f, .1f to 0f, .17f to 1f, .64f to 1f, .71f to 0f, 1f to 0f),
+    )
+}

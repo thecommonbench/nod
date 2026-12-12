@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -26,27 +25,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.nod.Language
 import app.nod.Prefs
 import app.nod.R
 import app.nod.language
 import app.nod.ui.CallRow
 import app.nod.ui.CheckSheet
-import app.nod.ui.Mood
 import app.nod.ui.Nod
 import app.nod.ui.NodButton
-import app.nod.ui.NodFace
+import app.nod.ui.NodLogo
 import app.nod.ui.Paragraph
 import app.nod.ui.Screen
 import app.nod.ui.Tone
@@ -61,8 +55,8 @@ fun WelcomeScreen(prefs: Prefs, onStart: () -> Unit) {
     if (privacy) CheckSheet(stringResource(R.string.privacy_title), PrivacyPoints) { privacy = false }
     Screen(
         header = {
-            Row(Modifier.rise(0).padding(start = 20.dp, top = 8.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Wordmark(Modifier)
+            Row(Modifier.rise(0).padding(start = 12.dp, top = 8.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                NodLogo(56.dp)
                 Spacer(Modifier.weight(1f))
                 LanguageButton(prefs)
             }
@@ -106,18 +100,5 @@ private fun LanguageButton(prefs: Prefs) {
     ) {
         Icon(painterResource(R.drawable.ic_translate), null, Modifier.size(16.dp))
         Text(stringResource(other.label), style = Nod.type.small, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-// A logo, not text, so its size ignores the font-size setting and the five text styles.
-@Composable
-private fun Wordmark(modifier: Modifier) {
-    val name = stringResource(R.string.app_name)
-    val letter = Nod.type.display.copy(fontSize = with(LocalDensity.current) { 48.dp.toSp() }, letterSpacing = (-.02).em, lineHeight = 1.em)
-    Row(modifier.clearAndSetSemantics { contentDescription = name }, Arrangement.spacedBy(3.dp)) {
-        Text("n", Modifier.alignByBaseline(), style = letter)
-        // The face hangs slightly below the baseline, as in the logo.
-        NodFace(Mood.Calm, 31.dp, Modifier.alignBy { it.measuredHeight }.offset(y = 5.dp))
-        Text("d", Modifier.alignByBaseline(), style = letter)
     }
 }

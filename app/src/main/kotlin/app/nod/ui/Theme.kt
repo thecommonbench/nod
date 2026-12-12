@@ -34,7 +34,7 @@ import app.nod.language
 @Immutable
 class ToneColors(val tint: Color, val icon: Color, val text: Color = icon)
 
-// The UI is monochrome; only call verdicts get colour. Neutral covers unknown and promotion calls.
+// The UI is monochrome; only call verdicts and the logo get colour. Neutral covers unknown and promotion calls.
 enum class Tone(internal val light: ToneColors, internal val dark: ToneColors) {
     Scam(ToneColors(Color(0xFFFEE4E2), Color(0xFFD92D20), Color(0xFFB42318)), ToneColors(Color(0xFF3A1A17), Color(0xFFFDA29B))),
     Suspicious(ToneColors(Color(0xFFFEF0C7), Color(0xFFB54708)), ToneColors(Color(0xFF3A2C12), Color(0xFFFEC84B))),
@@ -57,6 +57,8 @@ class NodColors(
     val raised: Color,
     val onRaised: Color,
     val accent: Color,
+    val brand: Color,
+    val brandOff: Color,
     val off: Color,
     val ring: Color,
     val shadow: Color,
@@ -65,6 +67,8 @@ class NodColors(
 }
 
 private val Ink = Color(0xFF0B0C0E)
+private val Orange = Color(0xFFE5532D)
+private val OffGrey = Color(0xFF77736E)
 private val Light = NodColors(
     dark = false,
     background = Color(0xFFF6F7F9),
@@ -76,6 +80,8 @@ private val Light = NodColors(
     raised = Ink,
     onRaised = Color.White,
     accent = Ink,
+    brand = Orange,
+    brandOff = OffGrey,
     off = Color(0xFFE4E7EC),
     ring = Color(0xFF98A2B3),
     shadow = Color(0x14101828),
@@ -91,6 +97,8 @@ private val Dark = NodColors(
     raised = Color(0xFF3A3F47),
     onRaised = Color(0xFFECEEF1),
     accent = Color(0xFFE2E5E9),
+    brand = Orange,
+    brandOff = OffGrey,
     off = Color(0xFF30343B),
     ring = Color(0xFF5B626C),
     shadow = Color(0x33000000),
