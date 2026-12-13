@@ -48,6 +48,10 @@ With [just](https://just.systems) installed, `just phone` puts two test apps on 
 - **Nod dev** has your latest changes and works with real calls, once you allow it to check them.
 - **Nod sandbox** is filled with made-up contacts and calls, for testing speed.
 
+## Contribute
+
+Nod works in India today. With people who know the numbers and scams in other countries, it can work there too. Start in [Discussions](../../discussions), then read [how to contribute](CONTRIBUTING.md).
+
 ## Licence
 
-[GPL-3.0](LICENSE). The Anek fonts and Phosphor icons keep [their own licences](licenses).
+[GPL-3.0](LICENSE). The fonts and Phosphor icons keep [their own licences](licenses).
