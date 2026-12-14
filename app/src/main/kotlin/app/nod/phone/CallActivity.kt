@@ -3,12 +3,14 @@ package app.nod.phone
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import app.nod.ThemeMode
 import app.nod.app
 import app.nod.localized
 import app.nod.ui.NodTheme
@@ -23,7 +25,18 @@ class CallActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) act(intent)
-        setContent { NodTheme(app.prefs.theme) { CallScreen(app, dialpadRequest, onOver = ::finishAndRemoveTask) } }
+        setContent {
+            val line = app.line
+            val review = line.declinedScam != null && line.main?.over != false
+            // Calls keep their own deep colours, whatever the theme.
+            NodTheme(ThemeMode.Dark) {
+                BackHandler(enabled = review) {
+                    line.declinedScam = null
+                    finishAndRemoveTask()
+                }
+                CallScreen(app, dialpadRequest, onOver = ::finishAndRemoveTask)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -77,15 +77,18 @@ fun Screen(
 }
 
 @Composable
-fun NodButton(text: String, onClick: () -> Unit, quiet: Boolean = false) {
+fun NodButton(text: String, onClick: () -> Unit, quiet: Boolean = false, danger: Boolean = false) {
     val source = remember { MutableInteractionSource() }
+    // White text needs the deeper red in dark mode too.
+    val fill = if (danger) Tone.Scam.light.icon else Nod.colors.raised
+    val ink = if (danger) Nod.colors.tone(Tone.Scam).icon else Nod.colors.text
     Box(
         Modifier.fillMaxWidth().shrinkOnPress(source).heightIn(min = if (quiet) 48.dp else 52.dp).clip(CircleShape)
-            .background(if (quiet) Color.Transparent else Nod.colors.raised)
+            .background(if (quiet) Color.Transparent else fill)
             .clickable(source, null, role = Role.Button, onClick = onClick).padding(horizontal = 24.dp, vertical = 8.dp),
         Alignment.Center,
     ) {
-        Text(text, color = if (quiet) Nod.colors.text else Nod.colors.onRaised, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(text, color = if (quiet) ink else if (danger) Color.White else Nod.colors.onRaised, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
 }
 
@@ -110,11 +113,11 @@ fun Card(modifier: Modifier = Modifier, gap: Dp = 0.dp, content: @Composable Col
 
 // The smaller buttons inside cards and guides.
 @Composable
-fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, strong: Boolean = true, @DrawableRes icon: Int? = null) {
+fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, strong: Boolean = true, @DrawableRes icon: Int? = null, fill: Color = if (strong) Nod.colors.raised else Nod.colors.fill) {
     val source = remember { MutableInteractionSource() }
     val ink = if (strong) Nod.colors.onRaised else Nod.colors.text
     Row(
-        modifier.shrinkOnPress(source).heightIn(min = 48.dp).background(if (strong) Nod.colors.raised else Nod.colors.fill, CircleShape)
+        modifier.shrinkOnPress(source).heightIn(min = 48.dp).background(fill, CircleShape)
             .clickable(source, null, role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         Alignment.CenterVertically,

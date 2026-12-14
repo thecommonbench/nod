@@ -5,10 +5,14 @@ import android.Manifest.permission.READ_CONTACTS
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.provider.BaseColumns
 import android.provider.CallLog.Calls
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract
 import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Groups
 import android.provider.ContactsContract.PhoneLookup
+import android.provider.ContactsContract.RawContacts
 import androidx.core.net.toUri
 import app.nod.App
 import app.nod.BuildConfig
@@ -41,13 +45,16 @@ data class Contact(val id: Long, val name: String, val photo: Uri?, val starred:
         .let { words -> words.indices.map { words.drop(it).joinToString("") } }
 }
 
+// Account means Google is set up on the phone but has brought no contacts.
+enum class Google { Absent, Account, Contacts }
+
 enum class Kind { Incoming, Outgoing, Missed, Declined, Blocked }
 
 data class LoggedCall(val id: Long, val dialString: String?, val kind: Kind, val at: Long, val seconds: Long, val cachedName: String? = null) {
     val number = dialString?.let(::normalize)?.takeIf { it.any(Char::isDigit) }
 }
 
-// Reads the phone's contacts and call log, which Android allows only while Nod is the phone app. Nothing here is stored or sent.
+// Reads the phone's contacts and call log, which Android allows only while Nod is the phone app. Nod keeps no copy and sends nothing.
 class People(private val app: App) {
     // Most people look at their newest calls, so older ones are read only when needed.
     private val wanted = MutableStateFlow(100)
@@ -55,6 +62,7 @@ class People(private val app: App) {
 
     // Null until the first read finishes. The last result is kept in memory, so a tab shows at once and then catches up.
     val contacts = watch(READ_CONTACTS, Contacts.CONTENT_URI, ::readContacts).keep()
+    val google = watch(READ_CONTACTS, Contacts.CONTENT_URI) { listOf(readGoogle()) }.map { it.firstOrNull() ?: Google.Absent }.keep()
     @OptIn(ExperimentalCoroutinesApi::class)
     val log = wanted.flatMapLatest { count -> watch(READ_CALL_LOG, Calls.CONTENT_URI) { readLog(count) } }.keep()
     val calls = combine(log.filterNotNull(), contacts.map { it?.byNumber() }, app.calls.all(), opened) { log, people, checked, _ ->
@@ -94,7 +102,7 @@ class People(private val app: App) {
         }
     }
 
-    private fun readContacts(): List<Contact> {
+    fun readContacts(): List<Contact> {
         val numbers = read(Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.NUMBER)) {
             getLong(0) to getString(1)
         }.groupBy({ it.first }, { it.second })
@@ -102,6 +110,16 @@ class People(private val app: App) {
         return read(Contacts.CONTENT_URI, columns, order = "${Contacts.SORT_KEY_PRIMARY} COLLATE LOCALIZED") {
             val id = getLong(0)
             Contact(id, getString(1).orEmpty(), getString(2)?.toUri(), getInt(3) == 1, numbers[id].orEmpty().filterNotNull().distinctBy(::normalize), getString(4)?.toUri())
+        }
+    }
+
+    // Contacts access shows which account each contact came from, so Nod doesn't need access to the accounts themselves.
+    private fun readGoogle(): Google {
+        fun has(uri: Uri) = read(uri.buildUpon().appendQueryParameter(ContactsContract.LIMIT_PARAM_KEY, "1").build(), arrayOf(BaseColumns._ID), "account_type = 'com.google' AND deleted = 0") {}.isNotEmpty()
+        return when {
+            has(RawContacts.CONTENT_URI) -> Google.Contacts
+            has(Groups.CONTENT_URI) -> Google.Account
+            else -> Google.Absent
         }
     }
 
@@ -121,8 +139,8 @@ class People(private val app: App) {
         LoggedCall(getLong(0), number, kind, getLong(3), getLong(4), getString(6)?.ifBlank { null })
     }
 
-    private fun <T> read(uri: Uri, columns: Array<String>, order: String? = null, row: Cursor.() -> T): List<T> = try {
-        app.contentResolver.query(uri.source(), columns, null, null, order)?.use { cursor ->
+    fun <T> read(uri: Uri, columns: Array<String>, where: String? = null, order: String? = null, row: Cursor.() -> T): List<T> = try {
+        app.contentResolver.query(uri.source(), columns, where, null, order)?.use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.row()) }
         }.orEmpty()
     } catch (_: SecurityException) {
@@ -153,7 +171,7 @@ class People(private val app: App) {
 }
 
 // The sandbox build has its own contacts and call log, read the same way as Android's.
-private fun Uri.source() = if (BuildConfig.SANDBOX) buildUpon().authority("${BuildConfig.APPLICATION_ID}.phone").build() else this
+fun Uri.source() = if (BuildConfig.SANDBOX) buildUpon().authority("${BuildConfig.APPLICATION_ID}.phone").build() else this
 
 private fun spellings(number: String) = if (number.length == 10) listOf("+91$number", number, "0$number") else listOf(number)
 

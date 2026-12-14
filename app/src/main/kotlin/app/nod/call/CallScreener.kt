@@ -3,6 +3,7 @@ package app.nod.call
 import android.os.Build
 import android.telecom.Call
 import android.telecom.CallScreeningService
+import android.telecom.TelecomManager
 import app.nod.App
 import app.nod.Extra
 import app.nod.app
@@ -20,6 +21,7 @@ class CallScreener : CallScreeningService() {
         // Paused means Nod steps aside completely, so even blocked numbers ring.
         if (app.prefs.paused) return respondToCall(details, response(Handling.Ring))
         val number = details.handle?.schemeSpecificPart?.let(::normalize)?.ifEmpty { null }
+            ?.takeIf { details.handlePresentation == TelecomManager.PRESENTATION_ALLOWED }
         app.scope.launch {
             // Android allows 5 seconds. If the phone is too slow, the call rings as if Nod weren't there.
             val call = withTimeoutOrNull(3_000) { withContext(Dispatchers.IO) { check(app, number, details.creationTimeMillis) } }
@@ -29,7 +31,7 @@ class CallScreener : CallScreeningService() {
             if (call.handling != Handling.Block && !app.isPhoneApp) app.card.show(call)
             app.calls.add(call)
             // Android 10 doesn't say when a call ends, so its notice can't wait for that.
-            if (call.handling == Handling.Block || (call.handling == Handling.Mute && Build.VERSION.SDK_INT < Build.VERSION_CODES.R)) app.notices.silenced(call)
+            if (call.handling == Handling.Block || (call.handling == Handling.Mute && Build.VERSION.SDK_INT < Build.VERSION_CODES.R && !app.isPhoneApp)) app.notices.silenced(call)
         }
     }
 

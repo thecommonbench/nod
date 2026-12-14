@@ -2,16 +2,18 @@ package app.nod.phone
 
 import android.Manifest.permission.READ_CALL_LOG
 import android.Manifest.permission.READ_CONTACTS
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.provider.ContactsContract
 import android.telecom.TelecomManager
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,17 +35,24 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -53,7 +62,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,11 +90,16 @@ import app.nod.call.look
 import app.nod.call.normalize
 import app.nod.home.HomeScreen
 import app.nod.home.dayName
+import app.nod.ui.Card
+import app.nod.ui.FastScroll
 import app.nod.ui.GroupTitle
 import app.nod.ui.Nod
 import app.nod.ui.PillButton
 import app.nod.ui.Symbol
 import app.nod.ui.Tone
+import app.nod.ui.shrinkOnPress
+import app.nod.ui.softShadow
+import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -91,31 +107,38 @@ import kotlinx.coroutines.withContext
 enum class Tab(@DrawableRes val icon: Int, @StringRes val label: Int) {
     Calls(R.drawable.ic_phone, R.string.tab_calls),
     Contacts(R.drawable.ic_address_book, R.string.tab_contacts),
-    Keypad(R.drawable.ic_numpad, R.string.keypad),
     Shield(R.drawable.ic_shield_check, R.string.tab_shield),
 }
 
 // What Home becomes while Nod is the phone app. The shield's own Home is the last tab.
 @Composable
 fun PhoneTabs(app: App, go: (Page) -> Unit, dialled: String?) = Column(Modifier.fillMaxSize()) {
-    var tab by rememberSaveable { mutableStateOf(if (dialled == null) Tab.Calls else Tab.Keypad) }
+    // The tabs to step back through. Calls is always the first, so going back leaves the app only from there.
+    var visited by rememberSaveable { mutableStateOf(listOf(Tab.Calls)) }
+    val tab = visited.last()
+    BackHandler(visited.size > 1) { visited = visited.dropLast(1) }
     var typed by rememberSaveable { mutableStateOf(dialled.orEmpty()) }
+    var dialling by rememberSaveable { mutableStateOf(dialled != null) }
+    var barHeight by remember { mutableIntStateOf(0) }
     val kept = rememberSaveableStateHolder()
-    Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
+    // The keyboard covers the tab bar, so a tab makes room only for the part of the keyboard above it.
+    Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars).consumeWindowInsets(WindowInsets(bottom = barHeight))) {
         kept.SaveableStateProvider(tab) {
             when (tab) {
                 Tab.Calls -> Calls(app, go)
                 Tab.Contacts -> Contacts(app, go)
-                Tab.Keypad -> Keypad(app, typed) { typed = it }
                 Tab.Shield -> HomeScreen(app, go)
             }
         }
+        // The shield has Ask Nod in this place.
+        if (tab != Tab.Shield) KeypadButton(Modifier.align(Alignment.BottomCenter)) { dialling = true }
     }
-    Row(Modifier.fillMaxWidth().background(Nod.colors.surface).navigationBarsPadding().selectableGroup()) {
+    if (dialling) Keypad(app, typed, { typed = it }) { dialling = false }
+    Row(Modifier.onSizeChanged { barHeight = it.height }.fillMaxWidth().background(Nod.colors.surface).navigationBarsPadding().selectableGroup()) {
         Tab.entries.forEach {
             val ink = if (it == tab) Nod.colors.text else Nod.colors.secondary
             Column(
-                Modifier.weight(1f).selectable(it == tab, null, null, role = Role.Tab) { tab = it }.heightIn(min = 64.dp).padding(vertical = 8.dp),
+                Modifier.weight(1f).selectable(it == tab, null, null, role = Role.Tab) { visited = if (it == Tab.Calls) listOf(it) else visited - it + it }.heightIn(min = 64.dp).padding(vertical = 8.dp),
                 Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 Alignment.CenterHorizontally,
             ) {
@@ -128,10 +151,27 @@ fun PhoneTabs(app: App, go: (Page) -> Unit, dialled: String?) = Column(Modifier.
     }
 }
 
+// Lets the end of a list scroll clear of the keypad button.
+val KeypadSpace = 96.dp
+
 @Composable
-private fun Title(@StringRes text: Int, end: @Composable () -> Unit = {}) =
+private fun KeypadButton(modifier: Modifier, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier.padding(bottom = 16.dp).shrinkOnPress(source).softShadow(CircleShape, 8.dp).size(64.dp).background(Nod.colors.raised, CircleShape)
+            .clickable(source, null, role = Role.Button, onClick = onClick),
+        Alignment.Center,
+    ) { Icon(painterResource(R.drawable.ic_numpad), stringResource(R.string.keypad), Modifier.size(28.dp), Nod.colors.onRaised) }
+}
+
+@Composable
+private fun Title(@StringRes text: Int, count: Int = 0, end: @Composable () -> Unit = {}) =
     Row(Modifier.heightIn(min = 64.dp).padding(start = 20.dp, top = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(text), Modifier.weight(1f).semantics { heading() }, style = Nod.type.display)
+        val title = buildAnnotatedString {
+            append(stringResource(text))
+            if (count > 0) withStyle(Nod.type.body.toSpanStyle().copy(Nod.colors.secondary)) { append("  ${NumberFormat.getInstance().format(count)}") }
+        }
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = Nod.type.display)
         end()
     }
 
@@ -187,7 +227,8 @@ private fun Calls(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().
         LaunchedEffect(scroll) {
             snapshotFlow { scroll.layoutInfo.run { totalItemsCount - (visibleItemsInfo.lastOrNull()?.index ?: 0) } }.collect { if (it < 40) app.people.readMore() }
         }
-        return@Column CallItems(calls.items, "", scroll, go)
+        // The handle stands for the whole history, so grabbing it reads the rest.
+        return@Column CallItems(calls.items, "", scroll, go, onGrab = app.people::readAll)
     }
     // Search covers the whole history, not just what has been scrolled to.
     LaunchedEffect(Unit) { app.people.readAll() }
@@ -199,16 +240,17 @@ private fun Calls(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().
 }
 
 @Composable
-private fun CallItems(items: List<CallItem>, typed: String, scroll: LazyListState, go: (Page) -> Unit) {
+private fun CallItems(items: List<CallItem>, typed: String, scroll: LazyListState, go: (Page) -> Unit, onGrab: () -> Unit = {}) {
     val context = LocalContext.current
-    LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(bottom = 24.dp)) {
+    val day = { left: Int -> items.getOrNull(items.size - left)?.let { dayName(context, if (it is CallRow) it.at else (it as CallDay).at) } }
+    FastScroll(scroll, day, onGrab = onGrab) { LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(bottom = KeypadSpace)) {
         items(items, { if (it is CallRow) it.id else "day ${(it as CallDay).at}" }, { it is CallRow }) {
             when (it) {
                 is CallDay -> GroupTitle(dayName(context, it.at))
                 is CallRow -> CardRow(it.first, it.last) { LoggedRow(it, typed, go) }
             }
         }
-    }
+    } }
 }
 
 // Only the phone app may clear this notice.
@@ -254,30 +296,41 @@ val Kind.label get() = when (this) {
 private fun Contacts(app: App, go: (Page) -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     val context = LocalContext.current
     val query = rememberTextFieldState()
-    Title(R.string.tab_contacts) {
-        SmallButton(R.drawable.ic_user_plus, stringResource(R.string.new_contact)) { context.startActivity(Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI)) }
+    val all by app.people.contacts.collectAsStateWithLifecycle()
+    Title(R.string.tab_contacts, all.orEmpty().size) {
+        SmallButton(R.drawable.ic_user_plus, stringResource(R.string.new_contact)) { go(Page.NewContact()) }
     }
     if (!context.may(READ_CONTACTS)) return@Column NeedsAccess(R.string.contacts_access) { context.startActivity(context.appSettings()) }
+    if (all?.isEmpty() == true) return@Column NoContacts(app)
     SearchField(query)
-    val all by app.people.contacts.collectAsStateWithLifecycle()
     val contacts = all ?: return@Column
-    if (contacts.isEmpty()) return@Column Note(R.string.contacts_none)
     val typed = query.text.toString()
     if (typed.isNotBlank()) {
         val found = remember(contacts, typed) { contacts.filter(Search(typed)::finds) }
-        if (found.isEmpty()) return@Column Note(R.string.contacts_unmatched)
-        return@Column LazyColumn(Modifier.fillMaxSize(), rememberResults(typed), PaddingValues(bottom = 24.dp)) { cardRows(found, { it.id }) { ContactRow(it, typed, go) } }
+        if (found.isEmpty()) return@Column Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = KeypadSpace)) {
+            Note(R.string.contacts_unmatched)
+            GroupTitle(stringResource(R.string.bring_more))
+            Card { ContactSources(app) }
+        }
+        val results = rememberResults(typed)
+        return@Column FastScroll(results, found::initialAt) {
+            LazyColumn(Modifier.fillMaxSize(), results, PaddingValues(bottom = KeypadSpace)) { cardRows(found, { it.id }) { ContactRow(it, typed, go) } }
+        }
     }
     val starred = remember(contacts) { contacts.filter { it.starred } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val scroll = rememberLazyListState()
+    FastScroll(scroll, contacts::initialAt) { LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(bottom = KeypadSpace)) {
+        item("offer") { AnimatedVisibility(contacts.size <= app.prefs.offerUpTo) { BringCard(app) } }
         if (starred.isNotEmpty()) {
             item("starred", "title") { GroupTitle(stringResource(R.string.favourites)) }
             cardRows(starred, { "starred ${it.id}" }) { ContactRow(it, "", go) }
             item("all", "title") { GroupTitle(stringResource(R.string.all_contacts)) }
         }
         cardRows(contacts, { it.id }) { ContactRow(it, "", go) }
-    }
+    } }
 }
+
+private fun List<Contact>.initialAt(left: Int) = getOrNull(size - left)?.let { initial(it.name) }
 
 // With several numbers, the user picks one on the contact's own page.
 @Composable
@@ -293,30 +346,46 @@ private fun ContactRow(contact: Contact, typed: String, go: (Page) -> Unit) {
     PhoneRow(marked(contact.name, typed), marked(line, typed), call, Modifier.clickable(null, null, role = Role.Button, onClick = open)) { Avatar(contact.name, contact, 44.dp) }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Keypad(app: App, typed: String, onType: (String) -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Keypad(app: App, typed: String, onType: (String) -> Unit, onClose: () -> Unit) = ModalBottomSheet(
+    onClose,
+    sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+    containerColor = Nod.colors.background,
+) {
     val context = LocalContext.current
     val contacts by app.people.contacts.collectAsStateWithLifecycle()
     val found = remember(contacts, typed) { contacts.orEmpty().filter(Search(typed)::findsByKeys) }
-    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(vertical = 12.dp)) {
+    val call = { number: String ->
+        context.call(number)
+        onType("")
+        onClose()
+    }
+    val scroll = rememberResults(typed)
+    // Half a row shows at the bottom as a sign that there are more.
+    FastScroll(scroll, found::initialAt, Modifier.weight(1f, fill = false).heightIn(max = 232.dp)) { LazyColumn(Modifier.fillMaxWidth(), scroll) {
         cardRows(found, { it.id }) { contact ->
             val number = contact.numbers.find { normalize(typed) in normalize(it) } ?: contact.numbers.firstOrNull().orEmpty()
-            PhoneRow(AnnotatedString(contact.name), AnnotatedString(displayNumber(normalize(number))), { context.call(number) }) { Avatar(contact.name, contact, 44.dp) }
+            PhoneRow(AnnotatedString(contact.name), AnnotatedString(displayNumber(normalize(number))), { call(number) }) { Avatar(contact.name, contact, 44.dp) }
         }
-    }
+    } }
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (typed.isEmpty()) {
             Box(Modifier.weight(1f), Alignment.Center) { PillButton(stringResource(R.string.paste_number), { onType(context.copiedNumber()) }, strong = false) }
         } else {
             Box(Modifier.size(48.dp))
-            Text(typed, Modifier.weight(1f), textAlign = TextAlign.Center, style = Nod.type.display, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+            val copy = {
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, typed))
+                context.say(R.string.number_copied)
+            }
+            Text(typed, Modifier.weight(1f).combinedClickable(null, null, onLongClickLabel = stringResource(R.string.copy_number), onLongClick = copy) {}, textAlign = TextAlign.Center, style = Nod.type.display, maxLines = 1, overflow = TextOverflow.StartEllipsis)
             Box(Modifier.size(48.dp).combinedClickable(onLongClick = { onType("") }, role = Role.Button) { onType(typed.dropLast(1)) }, Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_backspace), stringResource(R.string.delete), Modifier.size(24.dp))
             }
         }
     }
     Dialpad(Modifier.padding(horizontal = 24.dp)) { onType(typed + it) }
-    Box(Modifier.padding(vertical = 16.dp)) { BigButton(R.drawable.ic_phone, stringResource(R.string.call), Tone.Verified) { if (typed.isNotEmpty()) context.call(typed) } }
+    Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp)) { BigButton(R.drawable.ic_phone, stringResource(R.string.call), Nod.colors.tone(Tone.Verified).icon, if (Nod.colors.dark) Nod.colors.background else Color.White) { if (typed.isNotEmpty()) call(typed) } }
 }
 
 private fun Context.copiedNumber() = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.filter { it in "0123456789+*#,;" }?.toString().orEmpty()

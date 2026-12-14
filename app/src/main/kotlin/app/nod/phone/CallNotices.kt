@@ -42,7 +42,7 @@ class CallNotices(private val app: App) {
         val ringing = line.ringing
         val ongoing = line.ongoing
         post(R.string.incoming_call, ringing?.let { listOf(it, it.name(words), about(it)) }) { incoming(ringing!!) }
-        post(R.string.ongoing_call, ongoing?.let { listOf(it, it.name(words), it.details.connectTimeMillis) }) { ongoing(ongoing!!) }
+        post(R.string.ongoing_call, ongoing?.let { listOf(it, it.name(words), it.connectedAt) }) { ongoing(ongoing!!) }
     }
 
     // Calls change many times a second, and Android drops notices from apps that post too often, so only visible changes count.
@@ -59,7 +59,7 @@ class CallNotices(private val app: App) {
     // Android allows the call style only with a full-screen intent. This channel isn't urgent enough to open it by itself.
     private fun ongoing(live: LiveCall) = notice(Ongoing, live).setContentText(words.getString(R.string.ongoing_call))
         .setStyle(NotificationCompat.CallStyle.forOngoingCall(person(live), hangUp(Ongoing, live))).setFullScreenIntent(open(), false)
-        .setWhen(live.details.connectTimeMillis).setShowWhen(live.details.connectTimeMillis > 0).setUsesChronometer(live.details.connectTimeMillis > 0).build()
+        .setWhen(live.connectedAt).setShowWhen(live.connectedAt > 0).setUsesChronometer(live.connectedAt > 0).build()
 
     private fun notice(channel: String, live: LiveCall) = NotificationCompat.Builder(app, channel).setSmallIcon(R.drawable.ic_notice)
         .setColor(app.getColor(R.color.ink)).setCategory(NotificationCompat.CATEGORY_CALL).setOngoing(true).setContentIntent(open())

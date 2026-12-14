@@ -34,17 +34,17 @@ import app.nod.language
 @Immutable
 class ToneColors(val tint: Color, val icon: Color, val text: Color = icon)
 
-// The UI is monochrome; only call verdicts and the logo get colour. Neutral covers unknown and promotion calls.
+// The UI is cream and brown. Only call verdicts, people and the logo get colour. Neutral covers unknown and promotion calls.
 enum class Tone(internal val light: ToneColors, internal val dark: ToneColors) {
     Scam(ToneColors(Color(0xFFFEE4E2), Color(0xFFD92D20), Color(0xFFB42318)), ToneColors(Color(0xFF3A1A17), Color(0xFFFDA29B))),
     Suspicious(ToneColors(Color(0xFFFEF0C7), Color(0xFFB54708)), ToneColors(Color(0xFF3A2C12), Color(0xFFFEC84B))),
     Verified(ToneColors(Color(0xFFDCFAE6), Color(0xFF067647)), ToneColors(Color(0xFF132E20), Color(0xFF75E0A7))),
-    Blocked(ToneColors(Color(0xFFE4E7EC), Color(0xFF344054)), ToneColors(Color(0xFF2E3238), Color(0xFFD0D5DD))),
-    Neutral(ToneColors(Color(0xFFF2F4F7), Color(0xFF667085)), ToneColors(Color(0xFF262A30), Color(0xFF98A2B3))),
+    Blocked(ToneColors(Color(0xFFEBE3D9), Color(0xFF4A3F37)), ToneColors(Color(0xFF3A312A), Color(0xFFDDD3C8))),
+    Neutral(ToneColors(Color(0xFFF5EEE5), Color(0xFF75695F)), ToneColors(Color(0xFF2D2621), Color(0xFFB3A89E))),
     Urgent(ToneColors(Color(0xFFE8F1FE), Color(0xFF175CD3)), ToneColors(Color(0xFF102A4C), Color(0xFF84ADFF))),
 }
 
-// Raised fills large elements and accent fills small controls. Both are ink in light, but dark mode must avoid big white blocks.
+// Raised fills large elements and accent fills small controls. Both are deep brown in light, but dark mode must avoid big white blocks.
 @Immutable
 class NodColors(
     val dark: Boolean,
@@ -66,41 +66,41 @@ class NodColors(
     fun tone(tone: Tone) = if (dark) tone.dark else tone.light
 }
 
-private val Ink = Color(0xFF0B0C0E)
+private val Brown = Color(0xFF2B211B)
 private val Orange = Color(0xFFE5532D)
 private val OffGrey = Color(0xFF77736E)
 private val Light = NodColors(
     dark = false,
-    background = Color(0xFFF6F7F9),
+    background = Color(0xFFFAF5EE),
     surface = Color.White,
-    text = Ink,
-    secondary = Color(0xFF60656F),
-    fill = Color(0xFFF2F4F7),
-    divider = Color(0xFFECEEF2),
-    raised = Ink,
+    text = Color(0xFF211A15),
+    secondary = Color(0xFF6B6058),
+    fill = Color(0xFFF5EEE5),
+    divider = Color(0xFFEFE7DC),
+    raised = Brown,
     onRaised = Color.White,
-    accent = Ink,
+    accent = Brown,
     brand = Orange,
     brandOff = OffGrey,
-    off = Color(0xFFE4E7EC),
-    ring = Color(0xFF98A2B3),
-    shadow = Color(0x14101828),
+    off = Color(0xFFE6DCCF),
+    ring = Color(0xFFA69A8D),
+    shadow = Color(0x142B211B),
 )
 private val Dark = NodColors(
     dark = true,
-    background = Color(0xFF121417),
-    surface = Color(0xFF1C1F24),
-    text = Color(0xFFECEEF1),
-    secondary = Color(0xFFA3A9B3),
-    fill = Color(0xFF262A30),
-    divider = Color(0xFF2A2E35),
-    raised = Color(0xFF3A3F47),
-    onRaised = Color(0xFFECEEF1),
-    accent = Color(0xFFE2E5E9),
+    background = Color(0xFF16120F),
+    surface = Color(0xFF211C18),
+    text = Color(0xFFF3ECE5),
+    secondary = Color(0xFFB3A89E),
+    fill = Color(0xFF2D2621),
+    divider = Color(0xFF342C26),
+    raised = Color(0xFF463B33),
+    onRaised = Color(0xFFF3ECE5),
+    accent = Color(0xFFE9E0D6),
     brand = Orange,
     brandOff = OffGrey,
-    off = Color(0xFF30343B),
-    ring = Color(0xFF5B626C),
+    off = Color(0xFF3A312A),
+    ring = Color(0xFF6E6258),
     shadow = Color(0x33000000),
 )
 
@@ -168,3 +168,18 @@ private fun NodType.toMaterial() = Typography(
     bodyLarge = body, bodyMedium = small, bodySmall = caption,
     labelLarge = body, labelMedium = small, labelSmall = caption,
 )
+
+@Immutable
+internal class RingColors(val top: Color, val bottom: Color, val light: Color, val ink: Color, val contact: Boolean = false) {
+    companion object {
+        val Scam = RingColors(Color(0xFF3D0E16), Color(0xFF14060A), Color(0xFFE5432F), Color(0xFFFF7A6B))
+        val Suspicious = RingColors(Color(0xFF3A1E08), Color(0xFF150B04), Color(0xFFF2A31B), Color(0xFFFDB022))
+        val Unknown = RingColors(Color(0xFF1B1D4A), Color(0xFF0A0B1C), Color(0xFF5B67E0), Color(0xFFA4ABE0))
+        val Verified = RingColors(Color(0xFF06352A), Color(0xFF03130E), Color(0xFF22B37A), Color(0xFF47CD89))
+    }
+}
+
+internal val RingAnswer = Color(0xFF12A150)
+internal val RingDecline = Color(0xFFE5372A)
+internal val RingDeclineWarning = Color(0xFF4A4F57)
+internal val RingAnswerText = Color(0xFF6CE9A6)

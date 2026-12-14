@@ -23,6 +23,8 @@ android {
     buildFeatures { buildConfig = true }
     // The same file the server sends out, so both start from one source.
     sourceSets["main"].assets.directories.add("../content")
+    // Pretend calls, for trying the call screens. The public Nod is built without them.
+    for (test in listOf("debug", "sandbox")) sourceSets.maybeCreate(test).kotlin.directories.add("src/pretend/kotlin")
     buildTypes {
         // Nod dev, for trying changes with real calls. It has its own ID so it can sit beside the public Nod.
         debug { applicationIdSuffix = ".dev" }
@@ -46,6 +48,7 @@ dependencies {
     implementation(libs.material3)
     implementation(libs.activity.compose)
     implementation(libs.core)
+    implementation(libs.phone.numbers)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
