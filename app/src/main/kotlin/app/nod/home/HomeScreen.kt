@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +71,7 @@ import app.nod.call.look
 import app.nod.call.shortDetail
 import app.nod.setup.title
 import app.nod.ui.CallRow
+import app.nod.ui.FastScroll
 import app.nod.ui.Field
 import app.nod.ui.GroupTitle
 import app.nod.ui.Nod
@@ -84,7 +86,7 @@ fun HomeScreen(app: App, go: (Page) -> Unit) {
     val prefs = app.prefs
     val all by app.calls.all().collectAsState(null)
     val tags by app.calls.tags().collectAsState(emptyList())
-    var days by rememberSaveable { mutableIntStateOf(7) }
+    var period by rememberSaveable { mutableIntStateOf(7) }
     var filter by rememberSaveable { mutableStateOf(Filter.All) }
     var searching by rememberSaveable { mutableStateOf(false) }
     val query = rememberTextFieldState()
@@ -101,33 +103,35 @@ fun HomeScreen(app: App, go: (Page) -> Unit) {
     BackHandler(searching, closeSearch)
     // Null means still loading; drawing the empty state then would flash it on every open.
     val history = all ?: return
-    val recent = history.inLast(days, now)
+    val recent = history.inLast(period, now)
     val tagOf = tags.associate { it.number to it.tag }
-    val byDays = { calls: List<CallRecord>, scope: LazyListScope -> calls.byDay(ZoneId.systemDefault()).forEach { (_, group) -> scope.day(context, group, tagOf, go) } }
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column {
             if (searching) SearchBar(query, closeSearch) else Header(prefs, onSearch = { searching = true }, onSettings = { go(Page.Settings) })
             val typed = query.text.toString()
-            // The bottom space lets the last call scroll clear of Ask Nod.
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+            // Search covers the whole history, not just the chosen period.
+            val shown = if (searching) history.filter { typed.isEmpty() || it.hasNumber(typed) } else recent.filter(filter::matches)
+            val days = shown.byDay(ZoneId.systemDefault()).map { (_, group) -> group }
+            // One entry for each heading and call, as in the list.
+            val times = days.flatMap { group -> listOf(group[0].at) + group.map { it.at } }
+            val scroll = rememberLazyListState()
+            // The bottom space lets the last call, and the handle, stay clear of Ask Nod.
+            FastScroll(scroll, { left -> times.getOrNull(times.size - left)?.let { dayName(context, it) } }, bottom = 96.dp) { LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(bottom = 96.dp)) {
                 if (searching) {
-                    // Search covers the whole history, not just the chosen period.
-                    val found = if (typed.isEmpty()) history else history.filter { it.hasNumber(typed) }
-                    if (found.isEmpty()) item { Note(stringResource(R.string.search_none)) }
-                    return@LazyColumn byDays(found, this)
+                    if (shown.isEmpty()) item { Note(stringResource(R.string.search_none)) }
+                    return@LazyColumn days.forEach { day(context, it, tagOf, go) }
                 }
                 if (prefs.paused) item { PausedCard(onResume = { prefs.paused = false }) }
-                item { SummaryCard(recent, days, onDays = { days = it }) }
+                item { SummaryCard(recent, period, onDays = { period = it }) }
                 item { WaitingCard(prefs) }
                 if (history.isEmpty()) {
                     item { NoCalls(onSample = { app.card.show(CallRecord("+447700900123", now, Verdict.Suspicious, Handling.Mute, firstCall = true), sample = true) }) }
                 } else {
                     item { Filters(recent, filter, onPick = { filter = it }) }
-                    val shown = recent.filter(filter::matches)
-                    if (shown.isEmpty()) item { Note(stringResource(R.string.no_matches, days)) }
-                    byDays(shown, this)
+                    if (shown.isEmpty()) item { Note(stringResource(R.string.no_matches, period)) }
+                    days.forEach { day(context, it, tagOf, go) }
                 }
-            }
+            } }
         }
         if (!searching) AskNod({ go(Page.Ask) }, Modifier.align(Alignment.BottomEnd))
     }

@@ -1,0 +1,29 @@
+<resources>
+    <string name="ring_not_in_contacts">Not in contacts</string>
+    <string name="ring_network_name">Name shown by your network</string>
+    <string name="ring_mobile">Mobile · %1$s</string>
+    <string name="ring_last_talked">Last talked %1$s · %2$s</string>
+    <string name="ring_claim_police">Says it’s the police</string>
+    <string name="ring_claim_cbi">Says it’s the CBI</string>
+    <string name="ring_claim_trai">Says it’s TRAI</string>
+    <string name="ring_claim_bank">Says it’s a bank</string>
+    <string name="ring_police_why">Police never arrest anyone over a call</string>
+    <string name="ring_abroad_why">Police and TRAI never call from abroad</string>
+    <string name="ring_no_1600">Not a registered 1600 line</string>
+    <string name="ring_from_uk">Calling from the UK</string>
+    <string name="ring_from_country">Calling from %1$s</string>
+    <string name="ring_first_call">First time this number has called you</string>
+    <string name="ring_never_called">Has never called you before</string>
+    <string name="ring_no_reports">No reports so far</string>
+    <string name="ring_verified_1600">Registered 1600 line</string>
+    <string name="ring_verified_why">Only registered banks, insurers and government get 1600 numbers</string>
+    <string name="ring_otp">Even real banks never ask for your OTP</string>
+    <string name="ring_slide">Slide Nod</string>
+    <string name="ring_slide_accessibility">Slide Nod right to answer, left to decline</string>
+    <string name="ring_declined">Call declined</string>
+    <string name="ring_block_title">Block “%1$s”?</string>
+    <string name="ring_block_body">They won’t be able to call you again.</string>
+    <string name="ring_report_body">They won’t be able to call you again, and your report helps warn other people.</string>
+    <string name="ring_block_report">Block and report</string>
+    <string name="ring_not_now">Not now</string>
+</resources>

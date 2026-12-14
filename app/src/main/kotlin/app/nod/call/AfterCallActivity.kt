@@ -15,6 +15,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import app.nod.app
 import app.nod.localized
+import app.nod.phone.isPhoneApp
 import app.nod.tag
 import app.nod.ui.NodTheme
 import kotlinx.coroutines.Dispatchers
@@ -29,9 +30,14 @@ class AfterCallActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val fromNotice = intent.action != TelecomManager.ACTION_POST_CALL
+        val cause = if (fromNotice) DisconnectCause.UNKNOWN else intent.getIntExtra(TelecomManager.EXTRA_DISCONNECT_CAUSE, DisconnectCause.UNKNOWN)
+        val dialer = app.isPhoneApp
+        val answered = fromNotice || cause == DisconnectCause.LOCAL || cause == DisconnectCause.REMOTE
+        // In dialer mode the call screen and service own the choices after an unanswered call.
+        if (dialer && !answered) return finish()
         app.card.hide()
         enableEdgeToEdge()
-        val fromNotice = intent.action != TelecomManager.ACTION_POST_CALL
         val handle = if (fromNotice) intent.data else IntentCompat.getParcelableExtra(intent, TelecomManager.EXTRA_HANDLE, Uri::class.java)
         val number = handle?.schemeSpecificPart?.let(::normalize)
         lifecycleScope.launch {
@@ -39,7 +45,6 @@ class AfterCallActivity : ComponentActivity() {
             val call = number?.let { app.calls.latest(it) } ?: return@launch finish()
             // Saved since it was checked, so there is nothing left to ask.
             if (withContext(Dispatchers.IO) { app.people.find(number) } != null) return@launch finish()
-            val answered = fromNotice || intent.getIntExtra(TelecomManager.EXTRA_DISCONNECT_CAUSE, 0).let { it == DisconnectCause.LOCAL || it == DisconnectCause.REMOTE }
             if (!answered && call.handling == Handling.Mute) app.notices.silenced(call)
             // TRAI doesn't allow spam tags on the 140, 1600 and 1601 series.
             val taggable = call.verdict in setOf(Verdict.Unknown, Verdict.Urgent, Verdict.Suspicious, Verdict.LikelyScam)

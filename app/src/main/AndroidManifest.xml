@@ -8,10 +8,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Only for people who make Nod their phone app, which is when Android grants these. Nothing read with them is stored or sent. -->
+    <!-- Only for people who make Nod their phone app, which is when Android grants these. Nod keeps no copy of what it reads and never sends it. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -63,6 +64,7 @@
             android:launchMode="singleInstance"
             android:showWhenLocked="true"
             android:taskAffinity="app.nod.call"
+            android:theme="@style/Theme.Nod.Call"
             android:turnScreenOn="true" />
         <receiver android:name=".phone.HangUpReceiver" android:exported="false" />
         <service android:name=".phone.CallService" android:exported="true" android:permission="android.permission.BIND_INCALL_SERVICE">

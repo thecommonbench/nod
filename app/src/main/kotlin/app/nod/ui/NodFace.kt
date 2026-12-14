@@ -80,12 +80,14 @@ private fun animatedPose(key: Any, rest: Pose, at: (Long) -> Pose): State<Pose> 
 // Decorative: the text beside the face always says the same thing, so TalkBack skips it.
 // While protection is paused every face is sad and grey, wherever it is.
 @Composable
-fun NodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
+internal fun NodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, pose: (() -> Pose)? = null) {
     val paused = LocalContext.current.app.prefs.paused
     val shown = if (paused) Mood.Sad else mood
-    val pose by animatedPose(shown, Pose()) { poseAt(shown, paced(it, shown.period)) }
+    val animated = if (pose == null) animatedPose(shown, Pose()) { poseAt(shown, paced(it, shown.period)) } else null
     val color by animateColorAsState(if (paused) Nod.colors.brandOff else Nod.colors.brand)
-    Canvas(modifier.size(size)) { scale(this.size.width / Grid, Offset.Zero) { drawFace(shown, pose, color) } }
+    Canvas(modifier.size(size)) {
+        scale(this.size.width / Grid, Offset.Zero) { drawFace(shown, pose?.invoke() ?: checkNotNull(animated).value, color) }
+    }
 }
 
 // The name, whose o is a plain dot most of the time and now and then turns into the face. It stays a sad face while paused.

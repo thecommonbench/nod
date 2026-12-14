@@ -47,6 +47,13 @@ class Notices(private val app: App) {
         }
     }
 
+    fun offerScamBlock(number: String, name: String, declined: Boolean) {
+        val label = if (app.prefs.sharing) R.string.ring_block_report else R.string.notice_block
+        post(number, if (declined) R.string.ring_declined else R.string.notice_scam, words.getString(R.string.ring_block_title, name)) {
+            tag(label, it, Tag.Scam)
+        }
+    }
+
     fun whoWasThat(number: String) = post(number, R.string.notice_who, words.getString(R.string.notice_who_text, displayNumber(words, number)), AfterCallActivity.intent(app, number)) {
         tag(R.string.after_scam, it, Tag.Scam)
         tag(R.string.notice_not_spam, it, Tag.Fine)

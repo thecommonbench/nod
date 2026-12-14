@@ -272,11 +272,12 @@
     <string name="edit">திருத்து</string>
     <string name="delete">அழி</string>
     <string name="paste_number">எண்ணை ஒட்டு</string>
+    <string name="copy_number">எண்ணை நகலெடு</string>
+    <string name="number_copied">எண் நகலெடுக்கப்பட்டது</string>
     <string name="new_contact">புதிய தொடர்பு</string>
     <string name="contacts_hint">பெயர் அல்லது எண்ணைத் தேடு</string>
-    <string name="contacts_none">இந்த போனில் சேமித்த தொடர்புகள் இங்கே தெரியும்.</string>
     <string name="contacts_unmatched">இந்தப் பெயரிலோ எண்ணிலோ யாரும் இல்லை.</string>
-    <string name="contacts_access">தொடர்புகளைக் காட்ட, Android அமைப்புகளில் Nod-க்கு தொடர்புகள் அனுமதியைக் கொடுங்கள். அவை இந்த போனிலேயே இருக்கும்.</string>
+    <string name="contacts_access">தொடர்புகளைக் காட்ட, Android அமைப்புகளில் Nod-க்கு தொடர்புகள் அனுமதியைக் கொடுங்கள். Nod அவற்றை எங்கும் அனுப்பாது.</string>
     <string name="calls_access">அழைப்புகளைக் காட்ட, Android அமைப்புகளில் Nod-க்கு அழைப்புப் பதிவு அனுமதியைக் கொடுங்கள். அவை இந்த போனிலேயே இருக்கும்.</string>
     <string name="calls_none">நீங்கள் செய்யும், பெறும் அழைப்புகள் இங்கே தெரியும்.</string>
     <string name="calls_unmatched">இந்தப் பெயரிலோ எண்ணிலோ அழைப்புகள் இல்லை.</string>
@@ -300,12 +301,6 @@
     <string name="answer">எடு</string>
     <string name="decline">நிராகரி</string>
     <string name="hang_up">துண்டி</string>
-    <string name="reply">செய்தியில் பதிலளி</string>
-    <string-array name="replies">
-        <item>இப்போது பேச முடியாது. பிறகு அழைக்கிறேன்.</item>
-        <item>வந்துகொண்டிருக்கிறேன்.</item>
-        <item>செய்தி அனுப்ப முடியுமா?</item>
-    </string-array>
     <string name="mute">மைக்கை அணை</string>
     <string name="speaker">ஸ்பீக்கர்</string>
     <string name="hold">காத்திருப்பு</string>
@@ -325,6 +320,75 @@
     <string name="phone_off">Nod-இலேயே அழைக்கலாம், தொடர்புகளைப் பார்க்கலாம்</string>
     <string name="phone_on">ஆன். திரும்ப மாற்ற, வேறு போன் ஆப்பைத் தேர்ந்தெடுங்கள்.</string>
     <string name="phone_does">Nod-இலேயே அழைக்கலாம், எடுக்கலாம், தொடர்புகளையும் அழைப்புகளையும் பார்க்கலாம்.</string>
-    <string name="phone_private">உங்கள் தொடர்புகளும் அழைப்புகளும் இந்த போனிலேயே இருக்கும். Nod அவற்றை எங்கும் அனுப்பாது.</string>
+    <string name="phone_private">உங்கள் தொடர்புகளையும் அழைப்புகளையும் Nod எங்கும் அனுப்பாது. நீங்கள் கேட்டால் மட்டுமே தொடர்புகளை மாற்றும்.</string>
     <string name="phone_undo">Android அமைப்புகளில் எப்போது வேண்டுமானாலும் பழைய போன் ஆப்புக்குத் திரும்பலாம்.</string>
+
+    <string name="bring_title">உங்கள் தொடர்புகளைக் கொண்டுவாருங்கள்</string>
+    <string name="bring_text">Nod-இலிருந்தே அவர்களை அழைக்கலாம், அவர்களின் அழைப்புகள் எப்போதும் ஒலிக்கும்.</string>
+    <string name="bring_row">Google, சிம் அல்லது கோப்பிலிருந்து</string>
+    <string name="bring_more">மேலும் தொடர்புகளைக் கொண்டுவாருங்கள்</string>
+    <string name="bring_card">யாராவது விடுபட்டுள்ளார்களா?</string>
+    <string name="bring_card_text">மற்ற தொடர்புகளையும் கொண்டுவாருங்கள்.</string>
+    <string name="close">மூடு</string>
+    <string name="bring_later">இதை அமைப்புகளில் எப்போது வேண்டுமானாலும் செய்யலாம்.</string>
+    <string name="google">Google</string>
+    <string name="google_contacts">Google தொடர்புகள்</string>
+    <string name="google_text">உள்நுழையுங்கள் அல்லது ஒத்திசைவை ஆன் செய்யுங்கள்</string>
+    <string name="google_here">இந்த போனில் ஏற்கனவே உள்ளன</string>
+    <string name="google_failed">உங்கள் போனின் அமைப்புகளில் Google கணக்கைச் சேருங்கள்.</string>
+    <string name="contacts_file">தொடர்புக் கோப்பு</string>
+    <string name="file_text">வேறு போனிலிருந்து எடுத்த .vcf கோப்பு</string>
+    <string name="file_failed">இந்தக் கோப்பில் தொடர்புகள் எதுவும் இல்லை.</string>
+    <string name="contacts_private">Nod உங்கள் தொடர்புகளை எங்கும் அனுப்பாது.</string>
+
+    <string name="name">பெயர்</string>
+    <string name="number">எண்</string>
+    <string name="add_number">இன்னொரு எண்ணைச் சேர்</string>
+    <string name="remove_number">எண்ணை நீக்கு</string>
+    <string name="edit_contact">தொடர்பைத் திருத்து</string>
+    <string name="saved_in">சேமித்த இடம்</string>
+    <string name="save_to">எங்கே சேமிக்க வேண்டும்</string>
+    <string name="chosen">தேர்ந்தெடுக்கப்பட்டது</string>
+    <string name="this_phone">இந்த போனில் மட்டும்</string>
+    <string name="this_phone_text">போன் தொலைந்தால் இதுவும் போய்விடும்</string>
+    <string name="more_details">மேலும் விவரங்கள்</string>
+    <string name="more_details_text">படம், மின்னஞ்சல் போன்றவை, உங்கள் தொடர்புகள் ஆப்பில்</string>
+    <string name="contact_empty">முதலில் பெயரையோ எண்ணையோ எழுதுங்கள்.</string>
+    <string name="save_failed">சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.</string>
+    <string name="no_contacts_app">இந்த போனில் தொடர்புகள் ஆப் இல்லை.</string>
+    <string name="write_denied">தொடர்புகளை மாற்ற, Android அமைப்புகளில் Nod-க்கு தொடர்புகள் அனுமதியைக் கொடுங்கள்.</string>
+    <string name="delete_contact">தொடர்பை அழி</string>
+    <string name="delete_title">%1$s: அழிக்கவா?</string>
+    <string name="delete_google">இந்தத் தொடர்பு %1$s கணக்கிலிருந்தும் உங்கள் மற்ற சாதனங்களிலிருந்தும் அழியும். இவருடனான அழைப்புகள் Nod-இல் இருக்கும்.</string>
+    <string name="delete_phone">இதைத் திரும்பப் பெற முடியாது. இவருடனான அழைப்புகள் Nod-இல் இருக்கும்.</string>
+    <string name="delete_failed">அழிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.</string>
+    <string name="keep">வைத்திரு</string>
+
+    <string name="sim_card">சிம் கார்டு</string>
+    <plurals name="contacts_count">
+        <item quantity="one">%1$d தொடர்பு</item>
+        <item quantity="other">%1$d தொடர்புகள்</item>
+    </plurals>
+    <plurals name="contacts_added">
+        <item quantity="one">%1$d தொடர்பு சேர்க்கப்பட்டது</item>
+        <item quantity="other">%1$d தொடர்புகள் சேர்க்கப்பட்டன</item>
+    </plurals>
+    <plurals name="bring_sim">
+        <item quantity="one">சிம்மிலிருந்து %1$d தொடர்பைக் கொண்டுவாருங்கள்</item>
+        <item quantity="other">சிம்மிலிருந்து %1$d தொடர்புகளைக் கொண்டுவாருங்கள்</item>
+    </plurals>
+    <plurals name="bring_file">
+        <item quantity="one">கோப்பிலிருந்து %1$d தொடர்பைக் கொண்டுவாருங்கள்</item>
+        <item quantity="other">கோப்பிலிருந்து %1$d தொடர்புகளைக் கொண்டுவாருங்கள்</item>
+    </plurals>
+    <plurals name="import_known">
+        <item quantity="one">மேலும் %1$d தொடர்பு இந்த போனில் ஏற்கனவே உள்ளது, அதை Nod தவிர்க்கும்.</item>
+        <item quantity="other">மேலும் %1$d தொடர்புகள் இந்த போனில் ஏற்கனவே உள்ளன, அவற்றை Nod தவிர்க்கும்.</item>
+    </plurals>
+    <string name="sim_kept">சிம்மிலிருந்து எதுவும் நீக்கப்படாது.</string>
+    <string name="bring_them">கொண்டுவா</string>
+    <string name="bringing">கொண்டுவருகிறது…</string>
+    <string name="not_now">இப்போது வேண்டாம்</string>
+    <string name="file_known">இந்தக் கோப்பில் உள்ள எல்லோரும் ஏற்கனவே இந்த போனில் உள்ளனர்.</string>
+    <string name="import_failed">சில தொடர்புகளைச் சேமிக்க முடியவில்லை. மீதியைக் கொண்டுவர மீண்டும் முயலுங்கள்.</string>
 </resources>

@@ -6,6 +6,8 @@ import java.io.RandomAccessFile
 // The server's list of reported numbers: sorted, eight bytes each. A lookup reads about twenty of them straight from disk,
 // so the list takes no memory and no time to load, even when a call has just woken Nod up.
 class NumberList(private val file: File) {
+    val available get() = file.isFile
+
     operator fun contains(number: String): Boolean {
         val wanted = full(number) ?: return false
         if (!file.exists()) return false

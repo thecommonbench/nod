@@ -277,11 +277,12 @@
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="paste_number">Paste a number</string>
+    <string name="copy_number">Copy number</string>
+    <string name="number_copied">Number copied</string>
     <string name="new_contact">New contact</string>
     <string name="contacts_hint">Search name or number</string>
-    <string name="contacts_none">Contacts saved on this phone will appear here.</string>
     <string name="contacts_unmatched">No one by that name or number.</string>
-    <string name="contacts_access">To show your contacts, allow Contacts for Nod in Android\'s settings. They stay on this phone.</string>
+    <string name="contacts_access">To show your contacts, allow Contacts for Nod in Android\'s settings. Nod never uploads them.</string>
     <string name="calls_access">To show your calls, allow Call logs for Nod in Android\'s settings. They stay on this phone.</string>
     <string name="calls_none">Calls you make and get will appear here.</string>
     <string name="calls_unmatched">No calls with that name or number.</string>
@@ -305,12 +306,6 @@
     <string name="answer">Answer</string>
     <string name="decline">Decline</string>
     <string name="hang_up">Hang up</string>
-    <string name="reply">Reply with a message</string>
-    <string-array name="replies">
-        <item>I can\'t talk now. I\'ll call you later.</item>
-        <item>I\'m on my way.</item>
-        <item>Can you message me?</item>
-    </string-array>
     <string name="mute">Mute</string>
     <string name="speaker">Speaker</string>
     <string name="hold">Hold</string>
@@ -330,6 +325,75 @@
     <string name="phone_off">Call people and see your contacts in Nod</string>
     <string name="phone_on">On. To go back, choose another phone app.</string>
     <string name="phone_does">Call, answer and see your contacts and calls in Nod.</string>
-    <string name="phone_private">Your contacts and calls stay on this phone. Nod never uploads them.</string>
+    <string name="phone_private">Nod never uploads your contacts or calls, and changes contacts only when you ask.</string>
     <string name="phone_undo">Go back to your old phone app any time in Android\'s settings.</string>
+
+    <string name="bring_title">Bring your contacts</string>
+    <string name="bring_text">So you can call them from Nod, and their calls always ring.</string>
+    <string name="bring_row">From Google, your SIM or a file</string>
+    <string name="bring_more">Bring more contacts</string>
+    <string name="bring_card">Someone missing?</string>
+    <string name="bring_card_text">Bring the rest of your contacts.</string>
+    <string name="close">Close</string>
+    <string name="bring_later">You can do this any time in Settings.</string>
+    <string name="google">Google</string>
+    <string name="google_contacts">Google contacts</string>
+    <string name="google_text">Sign in, or turn on syncing</string>
+    <string name="google_here">Already on this phone</string>
+    <string name="google_failed">Add your Google account in your phone\'s settings.</string>
+    <string name="contacts_file">Contacts file</string>
+    <string name="file_text">A .vcf file from another phone</string>
+    <string name="file_failed">Nod found no contacts in this file.</string>
+    <string name="contacts_private">Nod never uploads your contacts.</string>
+
+    <string name="name">Name</string>
+    <string name="number">Number</string>
+    <string name="add_number">Add another number</string>
+    <string name="remove_number">Remove number</string>
+    <string name="edit_contact">Edit contact</string>
+    <string name="saved_in">Saved in</string>
+    <string name="save_to">Save to</string>
+    <string name="chosen">Chosen</string>
+    <string name="this_phone">This phone only</string>
+    <string name="this_phone_text">Lost if you lose the phone</string>
+    <string name="more_details">More details</string>
+    <string name="more_details_text">Photo, email and the rest, in your contacts app</string>
+    <string name="contact_empty">Type a name or a number first.</string>
+    <string name="save_failed">That wasn\'t saved. Please try again.</string>
+    <string name="no_contacts_app">This phone has no contacts app to open.</string>
+    <string name="write_denied">To change contacts, allow Contacts for Nod in Android\'s settings.</string>
+    <string name="delete_contact">Delete contact</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_google">This also deletes the contact from %1$s and your other devices. Your calls with them stay in Nod.</string>
+    <string name="delete_phone">You can\'t get it back. Your calls with them stay in Nod.</string>
+    <string name="delete_failed">That wasn\'t deleted. Please try again.</string>
+    <string name="keep">Keep</string>
+
+    <string name="sim_card">SIM card</string>
+    <plurals name="contacts_count">
+        <item quantity="one">%1$d contact</item>
+        <item quantity="other">%1$d contacts</item>
+    </plurals>
+    <plurals name="contacts_added">
+        <item quantity="one">%1$d contact added</item>
+        <item quantity="other">%1$d contacts added</item>
+    </plurals>
+    <plurals name="bring_sim">
+        <item quantity="one">Bring %1$d contact from your SIM</item>
+        <item quantity="other">Bring %1$d contacts from your SIM</item>
+    </plurals>
+    <plurals name="bring_file">
+        <item quantity="one">Bring %1$d contact from this file</item>
+        <item quantity="other">Bring %1$d contacts from this file</item>
+    </plurals>
+    <plurals name="import_known">
+        <item quantity="one">%1$d more is already on this phone, so Nod skips it.</item>
+        <item quantity="other">%1$d more are already on this phone, so Nod skips them.</item>
+    </plurals>
+    <string name="sim_kept">Nothing is removed from the SIM.</string>
+    <string name="bring_them">Bring them</string>
+    <string name="bringing">Bringing…</string>
+    <string name="not_now">Not now</string>
+    <string name="file_known">Everyone in this file is already on this phone.</string>
+    <string name="import_failed">Some contacts weren\'t saved. Try again to bring the rest.</string>
 </resources>

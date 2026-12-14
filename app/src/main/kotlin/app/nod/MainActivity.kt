@@ -32,6 +32,8 @@ import app.nod.call.normalize
 import app.nod.guide.AskScreen
 import app.nod.guide.GuideScreen
 import app.nod.home.HomeScreen
+import app.nod.phone.EditContactScreen
+import app.nod.phone.NewContactScreen
 import app.nod.phone.PersonScreen
 import app.nod.phone.PhoneTabs
 import app.nod.phone.isPhoneApp
@@ -55,6 +57,8 @@ sealed interface Page : Serializable {
     data class Read(val guide: String) : Page
     data class Caller(val number: String) : Page
     data class Person(val id: Long) : Page
+    data class EditContact(val id: Long) : Page
+    data class NewContact(val number: String = "") : Page
 }
 
 open class MainActivity : ComponentActivity() {
@@ -138,7 +142,9 @@ private fun Pages(app: App, start: List<Page>, phone: Boolean, dialled: String?)
                 Page.Numbers -> NumbersScreen(app, go, back)
                 Page.Ask -> AskScreen(app.content, go, back)
                 is Page.Read -> GuideScreen(app.content.guide(page.guide), back)
-                is Page.Person -> if (phone) PersonScreen(app, page.id, back) else HomeScreen(app, go)
+                is Page.Person -> if (phone) PersonScreen(app, page.id, go, back) else HomeScreen(app, go)
+                is Page.EditContact -> if (phone) EditContactScreen(app, page.id, go, back) else HomeScreen(app, go)
+                is Page.NewContact -> if (phone) NewContactScreen(app, page.number, go, back) else HomeScreen(app, go)
                 is Page.Caller -> CallerScreen(app, page.number, go, back)
             }
         }

@@ -1,8 +1,5 @@
 package app.nod.call
 
-import android.content.Intent
-import android.provider.ContactsContract.Contacts
-import android.provider.ContactsContract.Intents.Insert
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -22,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -55,6 +53,7 @@ import app.nod.phone.isPhoneApp
 import app.nod.phone.pastCalls
 import app.nod.tag
 import app.nod.ui.Card
+import app.nod.ui.FastScroll
 import app.nod.ui.GroupTitle
 import app.nod.ui.Nod
 import app.nod.ui.NodFace
@@ -84,16 +83,18 @@ fun CallerScreen(app: App, number: String, go: (Page) -> Unit, onBack: () -> Uni
         false -> Verdict.Safe
         null -> call?.verdict ?: Verdict.Unknown
     }
-    LazyColumn {
+    val logged = remember(log) { log.orEmpty().filter { it.number == number } }
+    val times = if (phone) logged.map { it.at } else calls.map { it.at }
+    val scroll = rememberLazyListState()
+    FastScroll(scroll, { left -> times.getOrNull(times.size + 1 - left)?.let { dayName(context, it) } }) { LazyColumn(Modifier.fillMaxSize(), scroll) {
         item {
             About(call, number, verdict, tag)
-            Actions(app, number, verdict, tag, phone)
+            Actions(app, number, verdict, tag, phone, go)
             if (verdict == Verdict.LikelyScam) HowItWorks(R.string.how_police, stringArrayResource(R.array.steps_police), verdict) { go(Page.Read("arrest")) }
             if (verdict == Verdict.Suspicious) HowItWorks(R.string.how_abroad, stringArrayResource(R.array.steps_abroad), verdict) { go(Page.Read("abroad")) }
             GroupTitle(stringResource(R.string.calls_from))
         }
-        if (phone) return@LazyColumn pastCalls(log.orEmpty().filter { it.number == number })
-        itemsIndexed(calls, { _, it -> it.id }) { i, past ->
+        if (phone) pastCalls(logged) else itemsIndexed(calls, { _, it -> it.id }) { i, past ->
             val top = if (i == 0) 20.dp else 0.dp
             val bottom = if (i == calls.lastIndex) 20.dp else 0.dp
             Column(Modifier.padding(horizontal = 12.dp).background(Nod.colors.surface, RoundedCornerShape(top, top, bottom, bottom)).padding(horizontal = 16.dp)) {
@@ -102,7 +103,7 @@ fun CallerScreen(app: App, number: String, go: (Page) -> Unit, onBack: () -> Uni
             }
         }
         item { Box(Modifier.size(24.dp)) }
-    }
+    } }
 }
 
 @Composable
@@ -122,13 +123,11 @@ private fun About(call: CallRecord?, number: String, verdict: Verdict, tag: Tag?
 }
 
 @Composable
-private fun Actions(app: App, number: String, verdict: Verdict, tag: Tag?, phone: Boolean) = Row(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 20.dp)) {
+private fun Actions(app: App, number: String, verdict: Verdict, tag: Tag?, phone: Boolean, go: (Page) -> Unit) = Row(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 20.dp)) {
     val context = LocalContext.current
     Action(R.drawable.ic_phone, R.string.notice_call_back, Nod.colors.text) { context.call(number) }
     if (phone) {
-        Action(R.drawable.ic_user_plus, R.string.save, Nod.colors.text) {
-            context.startActivity(Intent(Intent.ACTION_INSERT_OR_EDIT).setType(Contacts.CONTENT_ITEM_TYPE).putExtra(Insert.PHONE, number))
-        }
+        Action(R.drawable.ic_user_plus, R.string.save, Nod.colors.text) { go(Page.NewContact(displayNumber(context, number))) }
     }
     // TRAI doesn't allow spam tags on the 140, 1600 and 1601 series.
     if (verdict == Verdict.Verified || verdict == Verdict.Promotion) return@Row

@@ -11,6 +11,7 @@ import app.nod.call.Notices
 import app.nod.call.SharedTag
 import app.nod.call.Tag
 import app.nod.call.TaggedNumber
+import app.nod.phone.ContactBook
 import app.nod.phone.Line
 import app.nod.phone.People
 import app.nod.phone.isPhoneApp
@@ -35,6 +36,7 @@ open class App : Application() {
     val notices by lazy { Notices(this) }
     val card by lazy { CardWindow(this) }
     val people by lazy { People(this) }
+    val book by lazy { ContactBook(this) }
     val line by lazy { Line() }
     val reported by lazy { NumberList(File(filesDir, "numbers")) }
     internal val outbox = Mutex()

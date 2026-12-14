@@ -8,16 +8,23 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.CallEndpoint
 import android.telecom.CallEndpointException
+import android.telecom.DisconnectCause
 import android.telecom.InCallService
 import androidx.annotation.RequiresApi
 import app.nod.app
+import app.nod.call.Handling
+import app.nod.call.Verdict
+import app.nod.call.displayNumber
+import app.nod.localized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Android binds this while Nod is the phone app and there is a call. Android itself rings, vibrates and handles emergency calls.
-class CallService : InCallService() {
+class CallService : InCallService(), Sound {
     private val line by lazy { app.line }
     private val notices by lazy { CallNotices(app) }
     private val lookups = mutableMapOf<Call, Job>()
@@ -28,12 +35,12 @@ class CallService : InCallService() {
 
     override fun onCreate() {
         super.onCreate()
-        line.service = this
+        line.sound = this
     }
 
     override fun onCallAdded(call: Call) {
-        val live = LiveCall(call)
-        val incoming = live.ringing
+        val live = TelecomCall(call)
+        val incoming = live.wasIncoming
         line.add(live)
         val callback = Follow(live)
         callbacks[call] = callback
@@ -42,12 +49,9 @@ class CallService : InCallService() {
             live.contact = live.number?.let { withContext(Dispatchers.IO) { app.people.find(it) } }
             refresh()
             if (!incoming) return@launch
-            app.calls.checked(live.details.creationTimeMillis).collect {
-                val first = live.checked == null
+            app.calls.checked(live.startedAt, live.number).collect {
                 live.checked = it
                 refresh()
-                // After the notice, because drawing the card takes time and the Answer button must not wait for it.
-                if (it != null && first && live.ringing && !line.onScreen) app.card.show(it)
             }
         }
         // An incoming call opens the screen through its notice, which Android turns into a banner while the phone is in use.
@@ -58,8 +62,38 @@ class CallService : InCallService() {
     override fun onCallRemoved(call: Call) {
         lookups.remove(call)?.cancel()
         callbacks.remove(call)?.let(call::unregisterCallback)
-        line.remove(call)
+        val live = line.find(call)
+        if (live != null) line.remove(live)
         refresh()
+        if (live != null) afterRinging(live, call.details)
+    }
+
+    private fun afterRinging(live: TelecomCall, details: Call.Details) {
+        if (!live.wasIncoming || details.connectTimeMillis > 0 || app.prefs.paused || live.contact != null) return
+        val number = live.number
+        val cause = details.disconnectCause?.code
+        val declined = cause == DisconnectCause.REJECTED || (live.declineRequested && cause == DisconnectCause.LOCAL)
+        val missed = cause == DisconnectCause.MISSED
+        if ((!declined && !missed) || live.outcomeHandled) return
+        live.outcomeHandled = true
+        val name = live.networkName ?: displayNumber(app.localized(app), number)
+        val checked = live.checked
+        if (declined && number != null && checked?.verdict == Verdict.LikelyScam && line.onScreen && line.main?.over != false) {
+            line.declinedScam = DeclinedScam(number, name)
+            return
+        }
+        app.scope.launch {
+            val result = checked ?: withTimeoutOrNull(3_000) {
+                app.calls.checked(details.creationTimeMillis, number).first { it != null }
+            } ?: return@launch
+            if (app.prefs.paused) return@launch
+            when {
+                declined && number != null && result.verdict == Verdict.LikelyScam -> app.notices.offerScamBlock(number, name, declined = true)
+                missed && number != null && result.handling == Handling.Mute && result.verdict == Verdict.LikelyScam ->
+                    app.notices.offerScamBlock(number, name, declined = false)
+                missed && result.handling == Handling.Mute -> app.notices.silenced(result)
+            }
+        }
     }
 
     override fun onBringToForeground(showDialpad: Boolean) {
@@ -73,7 +107,7 @@ class CallService : InCallService() {
         // Android 14 has newer calls for this, but may only make them once the sound moves, so a call needs this one to start from.
         if (endpoints.isEmpty()) line.routes = listOf(CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_WIRED_HEADSET, CallAudioState.ROUTE_BLUETOOTH, CallAudioState.ROUTE_SPEAKER)
             .filter { state.supportedRouteMask and it != 0 }.map { CallRoute(it.toString(), it) }
-        if (endpoints.isEmpty() || line.route == null) line.route = line.routes.firstOrNull { it.type == state.route }
+        if (line.route?.type != state.route) line.route = line.routes.firstOrNull { it.type == state.route } ?: line.route
         refresh()
     }
 
@@ -108,7 +142,7 @@ class CallService : InCallService() {
     }
 
     @Suppress("DEPRECATION")
-    fun routeTo(route: CallRoute) {
+    override fun routeTo(route: CallRoute) {
         val endpoint = endpoints.firstOrNull { Build.VERSION.SDK_INT >= 34 && it.identifier.toString() == route.id }
         if (Build.VERSION.SDK_INT < 34 || endpoint == null) {
             setAudioRoute(route.type)
@@ -127,7 +161,7 @@ class CallService : InCallService() {
         line.routes = emptyList()
         line.muted = false
         line.clear()
-        line.service = null
+        line.sound = null
         refresh()
         super.onDestroy()
     }
@@ -143,9 +177,10 @@ class CallService : InCallService() {
         if (!atEar && near.isHeld) near.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
 
-    private inner class Follow(private val live: LiveCall) : Call.Callback() {
+    private inner class Follow(private val live: TelecomCall) : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
             live.state = state
+            if (state == Call.STATE_DISCONNECTED) afterRinging(live, call.details)
             refresh()
         }
 
@@ -164,7 +199,7 @@ class CallService : InCallService() {
         }
 
         override fun onConferenceableCallsChanged(call: Call, others: List<Call>) {
-            live.canMerge = others.isNotEmpty()
+            live.hasOthers = others.isNotEmpty()
         }
     }
 }

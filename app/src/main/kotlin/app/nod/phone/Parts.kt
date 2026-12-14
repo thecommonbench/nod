@@ -3,6 +3,7 @@ package app.nod.phone
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -31,6 +32,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -55,19 +57,20 @@ import app.nod.R
 import app.nod.ui.Field
 import app.nod.ui.Nod
 import app.nod.ui.NodButton
-import app.nod.ui.Tone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // The contact's photo, or the first letter of the name.
 @Composable
-fun Avatar(name: String, contact: Contact?, size: Dp) = Box(Modifier.size(size).clip(CircleShape).background(Nod.colors.tone(Tone.Blocked).tint).clearAndSetSemantics {}, Alignment.Center) {
-    val photo = photo(contact, small = size < 64.dp)
-    if (photo != null) {
-        Image(photo, null, Modifier.size(size), contentScale = ContentScale.Crop)
-    } else {
-        val letter = name.firstOrNull { it.isLetter() }?.uppercase() ?: "#"
-        Text(letter, color = Nod.colors.tone(Tone.Blocked).text, style = if (size < 64.dp) Nod.type.body else Nod.type.display, fontWeight = FontWeight.SemiBold)
+fun Avatar(name: String, contact: Contact?, size: Dp) {
+    val colors = avatarColors(name, Nod.colors.dark)
+    Box(Modifier.size(size).clip(CircleShape).background(colors.tint).clearAndSetSemantics {}, Alignment.Center) {
+        val photo = photo(contact, small = size < 64.dp)
+        if (photo != null) {
+            Image(photo, null, Modifier.size(size), contentScale = ContentScale.Crop)
+        } else {
+            Text(initial(name), color = colors.text, style = if (size < 64.dp) Nod.type.body else Nod.type.display, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -116,6 +119,7 @@ fun SearchField(query: TextFieldState) = Row(
     Alignment.CenterVertically,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    BackHandler(query.text.isNotEmpty()) { query.clearText() }
     Icon(painterResource(R.drawable.ic_magnifying_glass), null, Modifier.size(20.dp), Nod.colors.secondary)
     Field(query, R.string.contacts_hint, Modifier.weight(1f)) { keyboard?.hide() }
     if (query.text.isNotEmpty()) SmallButton(R.drawable.ic_x, stringResource(R.string.clear)) { query.clearText() }
@@ -141,22 +145,22 @@ fun NeedsAccess(@StringRes text: Int, onOpen: () -> Unit) = Column(Modifier.fill
 private val Letters = mapOf('2' to "ABC", '3' to "DEF", '4' to "GHI", '5' to "JKL", '6' to "MNO", '7' to "PQRS", '8' to "TUV", '9' to "WXYZ", '0' to "+")
 
 @Composable
-fun Dialpad(modifier: Modifier = Modifier, international: Boolean = true, onKey: (Char) -> Unit) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+fun Dialpad(modifier: Modifier = Modifier, international: Boolean = true, fill: Color = Nod.colors.surface, onKey: (Char) -> Unit) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
     listOf("123", "456", "789", "*0#").forEach { row ->
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { row.forEach { Key(it, international, onKey) } }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { row.forEach { Key(it, international, fill, onKey) } }
     }
 }
 
 // Holding 0 types +, as on every phone.
 @Composable
-private fun RowScope.Key(key: Char, international: Boolean, onKey: (Char) -> Unit) {
+private fun RowScope.Key(key: Char, international: Boolean, fill: Color, onKey: (Char) -> Unit) {
     val touch = LocalHapticFeedback.current
     val press = { pressed: Char ->
         touch.performHapticFeedback(HapticFeedbackType.KeyboardTap)
         onKey(pressed)
     }
     Column(
-        Modifier.weight(1f).heightIn(min = 60.dp).clip(CircleShape).background(Nod.colors.surface)
+        Modifier.weight(1f).heightIn(min = 60.dp).clip(CircleShape).background(fill)
             .combinedClickable(role = Role.Button, onLongClick = if (key == '0' && international) ({ press('+') }) else null) { press(key) },
         Arrangement.Center,
         Alignment.CenterHorizontally,

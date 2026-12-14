@@ -78,6 +78,8 @@ import app.nod.Prefs
 import app.nod.R
 import app.nod.ThemeMode
 import app.nod.language
+import app.nod.phone.BringSheet
+import app.nod.phone.PretendCalls
 import app.nod.phone.isPhoneApp
 import app.nod.phone.openNumbers
 import app.nod.setup.PrivacyPoints
@@ -105,7 +107,8 @@ fun SettingsScreen(app: App, go: (Page) -> Unit, onBack: () -> Unit) = Column(Mo
     Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp)) {
         Protection(app.prefs)
         QuietHours(app.prefs)
-        PhoneApp()
+        PhoneApp(app)
+        PretendCalls(app)
         GroupTitle(stringResource(R.string.more))
         More(app, go)
     }
@@ -257,11 +260,12 @@ private fun TimePill(@StringRes label: Int, minutes: Int, modifier: Modifier, on
 
 // Android asks before changing the phone app, and only its own settings can change it back.
 @Composable
-private fun PhoneApp() = Card(Modifier.rise(2).padding(top = 12.dp)) {
+private fun PhoneApp(app: App) = Card(Modifier.rise(2).padding(top = 12.dp)) {
     val context = LocalContext.current
     var on by remember { mutableStateOf(context.isPhoneApp) }
     var refused by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
+    var bringing by rememberSaveable { mutableStateOf(false) }
     val settings = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         refused = !context.isPhoneApp
@@ -277,6 +281,11 @@ private fun PhoneApp() = Card(Modifier.rise(2).padding(top = 12.dp)) {
         stringResource(if (on) R.string.phone_on else R.string.phone_off),
         Modifier.toggleable(on, null, null, role = Role.Switch) { if (on) context.startActivity(settings) else asking = true }.padding(horizontal = 4.dp, vertical = 4.dp),
     ) { SwitchLook(on) }
+    if (on) {
+        HorizontalDivider(color = Nod.colors.divider)
+        MoreRow(R.drawable.ic_address_book, R.string.bring_title, stringResource(R.string.bring_row), Modifier.clickable(null, null, role = Role.Button) { bringing = true }.padding(horizontal = 4.dp, vertical = 4.dp))
+    }
+    if (bringing) BringSheet(app) { bringing = false }
     if (asking) CheckSheet(stringResource(R.string.phone_title), listOf(R.string.phone_does, R.string.phone_private, R.string.phone_undo), { asking = false }) {
         NodButton(stringResource(R.string.continue_), {
             asking = false
@@ -334,7 +343,7 @@ private fun ChoiceRow(@DrawableRes icon: Int, @StringRes title: Int, choices: @C
     }
 
 @Composable
-private fun MoreRow(@DrawableRes icon: Int, @StringRes title: Int, text: String, modifier: Modifier, end: @Composable () -> Unit = {
+fun MoreRow(@DrawableRes icon: Int, @StringRes title: Int, text: String, modifier: Modifier, end: @Composable () -> Unit = {
     Icon(painterResource(R.drawable.ic_caret_right), null, Modifier.size(18.dp), Nod.colors.ring)
 }) = Row(modifier.padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Symbol(icon)

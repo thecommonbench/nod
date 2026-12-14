@@ -31,6 +31,8 @@ class Prefs(context: Context) {
     var nightUntil by saved(file.getInt("nightUntil", 7 * 60)) { putInt("nightUntil", it) }
     // While this moment is ahead, the user is waiting for a call and everything rings.
     var ringUntil by saved(file.getLong("ringUntil", 0)) { putLong("ringUntil", it) }
+    // The card that offers to bring contacts shows until there are more contacts than this. Closing it makes that always true.
+    var offerUpTo by saved(file.getInt("offerUpTo", Int.MAX_VALUE)) { putInt("offerUpTo", it) }
     // Null follows the phone.
     var language by saved(enum<Language>(file.getString("language", null))) { putString("language", it?.name) }
     // Off until the user asks to help others.
