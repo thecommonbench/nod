@@ -27,17 +27,16 @@ release:
     ./gradlew testDebugUnitTest assembleRelease
     @just _sign "{{key}}" stdin
 
-# Put a new version on GitHub Releases, asking for the signing key as base64 and then its password
+# Build, sign and tag a new version, asking for the signing key as base64 and then its password
 publish:
     #!/usr/bin/env bash
     set -euo pipefail
     fail() { echo "$1" >&2; exit 1; }
     version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
-    gh auth status >/dev/null 2>&1 || fail "Not signed in to GitHub. Run: gh auth login"
     git fetch -q --tags origin
     test -z "$(git status --porcelain)" || fail "Commit your changes first."
-    test "$(git rev-parse HEAD)" = "$(git rev-parse origin/master)" || fail "Publish from master, after pushing it."
-    ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null || fail "v$version is already out. Raise versionCode and versionName in app/build.gradle.kts."
+    test "$(git rev-parse HEAD)" = "$(git rev-parse origin/master)" || fail "Publish from the latest master: git switch master && git pull"
+    ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null || fail "v$version is already tagged. Raise versionCode and versionName in app/build.gradle.kts."
 
     umask 077
     dir=$(mktemp -d)
@@ -61,8 +60,10 @@ publish:
 
     ./gradlew testDebugUnitTest assembleRelease
     NOD_PASSWORD=$password just _sign "$dir/nod.jks" env:NOD_PASSWORD
-    gh release create "v$version" build/nod.apk --target "$(git rev-parse HEAD)" --title "Nod $version" --generate-notes \
-        --notes "Needs Android 10 or newer. To install, open the APK on your phone and allow installing from this source if Android asks."
+    git tag "v$version"
+    echo "Signed build/nod.apk and tagged v$version. To put it out:"
+    echo "  1. git push origin v$version"
+    echo "  2. Attach build/nod.apk at https://github.com/thecommonbench/nod/releases/new?tag=v$version"
 
 _sign keystore password:
     "{{sdk}}/build-tools/$(ls "{{sdk}}/build-tools" | sort -V | tail -1)/apksigner" sign --ks "{{keystore}}" --ks-pass "{{password}}" --out build/nod.apk app/build/outputs/apk/release/app-release-unsigned.apk
