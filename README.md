@@ -48,6 +48,11 @@ With [just](https://just.systems) installed, `just phone` puts two test apps on 
 - **Nod dev** has your latest changes and works with real calls, once you allow it to check them.
 - **Nod sandbox** is filled with made-up contacts and calls, for testing speed.
 
+## Docs
+
+- [Philosophy](docs/philosophy.md): the ideas that settle our choices
+- [Architecture](docs/architecture.md): where to start, what must stay true, and why
+
 ## Contribute
 
 Nod works in India today. With people who know the numbers and scams in other countries, it can work there too. Start in [Discussions](../../discussions), then read [how to contribute](CONTRIBUTING.md).
